@@ -1,0 +1,92 @@
+# nyuciyuk hub: one origin (my.nyuciyuk.id) serving the hub and three apps under path prefixes.
+# Expects the app repos checked out next to this one: ../balance-sheet, ../kartukredit-tracker, ../garage-management.
+name: nyuciyuk-hub
+
+x-node-health: &node-health
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 15s
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8090}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv/hub:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - balance
+      - kartu
+      - garasi
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/manifest.webmanifest"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  balance:
+    build: ../balance-sheet
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5000"
+      DATA_DIR: /data
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "1"
+      ALLOWED_HOSTS: ${PUBLIC_HOST:-my.nyuciyuk.id},localhost
+      HUB_URL: /
+    volumes:
+      - balance-data:/data
+    expose:
+      - "5000"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  kartu:
+    build: ../kartukredit-tracker
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4000"
+      DB_PATH: /data/tracker.db
+      COOKIE_SECURE: "1"
+      TRUST_PROXY: "1"
+      ALLOWED_HOSTS: ${PUBLIC_HOST:-my.nyuciyuk.id},localhost
+      HUB_URL: /
+    volumes:
+      - kartu-data:/data
+    expose:
+      - "4000"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  garasi:
+    build: ../garage-management
+    init: true
+    restart: unless-stopped
+    environment:
+      GARAGE_HOST: 0.0.0.0
+      GARAGE_PORT: "4321"
+      GARAGE_DB: /data/garage.db
+      HUB_URL: /
+    volumes:
+      - garasi-data:/data
+    expose:
+      - "4321"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+volumes:
+  balance-data:
+  kartu-data:
+  garasi-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,63 @@
+# nyuciyuk hub — single origin, path-based routing.
+# TLS terminates at Cloudflare; cloudflared forwards plain HTTP to 127.0.0.1:${HUB_PORT} -> this container's :80.
+{
+	auto_https off
+	admin off
+	servers {
+		# Requests arrive via cloudflared -> Docker port mapping, i.e. from a private address.
+		# Trusting private ranges keeps Cloudflare's X-Forwarded-Proto (https) / X-Forwarded-For
+		# intact when they are passed on to the apps.
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
+http:// {
+	encode zstd gzip
+
+	# Bare prefixes -> trailing slash so relative URLs inside the apps resolve correctly.
+	redir /balance /balance/ 308
+	redir /kartu /kartu/ 308
+	redir /garasi /garasi/ 308
+
+	# Apps: the prefix is stripped; the original Host header is passed through (Caddy default).
+	handle_path /balance/* {
+		reverse_proxy balance:5000
+	}
+	handle_path /kartu/* {
+		reverse_proxy kartu:4000
+	}
+	handle_path /garasi/* {
+		reverse_proxy garasi:4321
+	}
+
+	# Everything else: the hub's static files.
+	handle {
+		root * /srv/hub
+
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "no-referrer"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+			Cross-Origin-Opener-Policy "same-origin"
+			Cross-Origin-Resource-Policy "same-origin"
+			Strict-Transport-Security "max-age=31536000"
+			-Server
+		}
+
+		# The service worker, manifest and unversioned shell files are always revalidated so updates roll out.
+		@nocache path / /index.html /sw.js /manifest.webmanifest /styles.css /app.js /theme.js
+		header @nocache Cache-Control "no-cache"
+
+		# Fonts and icons change rarely; the service worker also caches them.
+		@static path /fonts/* /icons/* /favicon.svg /favicon.ico
+		header @static Cache-Control "public, max-age=604800"
+
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
+
+		file_server
+	}
+}
