@@ -21,7 +21,7 @@ for t in HUB_TAG BALANCE_TAG KARTU_TAG GARASI_TAG; do export "$t=$(var "$t")-e2e
 
 PLAYWRIGHT_VERSION=$(sed -n 's/.*"@playwright\/test": *"\([0-9][0-9.]*\)".*/\1/p' "$E2E_DIR/package.json" | head -n1)
 [[ -n $PLAYWRIGHT_VERSION ]] || die "cannot read the @playwright/test version from e2e/package.json"
-if ! grep -A2 '"node_modules/@playwright/test"' "$E2E_DIR/package-lock.json" | grep -q "\"version\": \"$PLAYWRIGHT_VERSION\""; then
+if ! grep -q "\"version\": \"$PLAYWRIGHT_VERSION\"" <<<"$(grep -A2 '"node_modules/@playwright/test"' "$E2E_DIR/package-lock.json")"; then
   die "e2e/package-lock.json does not lock @playwright/test $PLAYWRIGHT_VERSION; run npm install in e2e/"
 fi
 export PLAYWRIGHT_VERSION

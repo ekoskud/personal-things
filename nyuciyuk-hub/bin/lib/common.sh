@@ -250,7 +250,7 @@ dc() { docker compose "${COMPOSE_ARGS[@]}" "$@"; }
 app_volume() { echo "${PROJECT}_$1-data"; }
 
 service_running() {
-  dc ps --status running --services 2>/dev/null | grep -qx "$1"
+  grep -qx -- "$1" <<<"$(dc ps --status running --services 2>/dev/null)"
 }
 
 # wait_healthy <service> <timeout-seconds>
