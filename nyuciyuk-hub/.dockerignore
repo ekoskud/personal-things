@@ -1,0 +1,5 @@
+# Only the Caddyfile and public/ go into the hub image.
+*
+!Caddyfile
+!public
+public/**/.DS_Store

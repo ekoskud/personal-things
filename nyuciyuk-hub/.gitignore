@@ -1,3 +1,7 @@
 .env
+.env.*
+!.env.*.example
 .DS_Store
 node_modules/
+# App sources checked out by bin/fetch-apps
+/apps/

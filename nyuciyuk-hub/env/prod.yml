@@ -1,0 +1,17 @@
+# Production override (oracle-server): my.nyuciyuk.id through Cloudflare Tunnel.
+# cloudflared forwards https://my.nyuciyuk.id to http://127.0.0.1:8090, so Caddy is published on
+# loopback only. TLS terminates at Cloudflare, hence secure cookies behind plain HTTP.
+services:
+  caddy:
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8090}:8080"
+
+  balance:
+    environment:
+      COOKIE_SECURE: "true"
+      ALLOWED_HOSTS: ${PUBLIC_HOST:-my.nyuciyuk.id}
+
+  kartu:
+    environment:
+      COOKIE_SECURE: "1"
+      ALLOWED_HOSTS: ${PUBLIC_HOST:-my.nyuciyuk.id}

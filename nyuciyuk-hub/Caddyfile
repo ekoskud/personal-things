@@ -1,8 +1,10 @@
 # nyuciyuk hub — single origin, path-based routing.
-# TLS terminates at Cloudflare; cloudflared forwards plain HTTP to 127.0.0.1:${HUB_PORT} -> this container's :80.
+# TLS terminates at Cloudflare; cloudflared forwards plain HTTP to 127.0.0.1:${HUB_PORT} -> this container's :8080.
 {
 	auto_https off
 	admin off
+	# Caddy runs as an unprivileged user, so it listens on a high port.
+	http_port 8080
 	servers {
 		# Requests arrive via cloudflared -> Docker port mapping, i.e. from a private address.
 		# Trusting private ranges keeps Cloudflare's X-Forwarded-Proto (https) / X-Forwarded-For

@@ -1,0 +1,145 @@
+# NyuciYuk hub: one origin serving the hub (/) and three apps under path prefixes.
+#
+# This base file holds only what every environment shares. Always combine it with an environment
+# override, preferably through the scripts (bin/deploy, bin/dc), e.g.
+#   docker compose -p nyuciyuk-hub -f compose.yml -f env/prod.yml up -d
+#
+# App sources default to ./apps/<app> (checked out at the SHAs pinned in release.env by
+# bin/fetch-apps); override with BALANCE_DIR, KARTU_DIR, GARASI_DIR. Images are tagged
+# nyuciyuk/<app>:<tag> (bin/deploy sets the tags from the source commits) so earlier images stay
+# available for rollback.
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-node-app: &node-app
+  <<: *hardening
+  # Node does not reap children or forward signals as PID 1; tini does.
+  init: true
+  # Root FS is read-only: the database lives in /data (volume); /tmp is used by backups and
+  # garasi's backup download.
+  tmpfs:
+    - /tmp:size=64m,mode=1777,nosuid,nodev,noexec
+  networks:
+    - apps
+  deploy:
+    resources:
+      limits:
+        cpus: "1.0"
+        memory: 256M
+        pids: 256
+
+x-node-health: &node-health
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+  start_interval: 2s
+
+services:
+  caddy:
+    <<: *hardening
+    # The hub image: pinned Caddy + Caddyfile + public/ (see Dockerfile). Runs as nobody on :8080.
+    build:
+      context: .
+    image: nyuciyuk/hub:${HUB_TAG:-dev}
+    tmpfs:
+      - /tmp:size=16m,mode=1777,nosuid,nodev,noexec
+    networks:
+      - edge
+      - apps
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+          pids: 128
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/manifest.webmanifest"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    depends_on:
+      balance:
+        condition: service_healthy
+      kartu:
+        condition: service_healthy
+      garasi:
+        condition: service_healthy
+
+  balance:
+    <<: *node-app
+    build: ${BALANCE_DIR:-./apps/balance}
+    image: nyuciyuk/balance:${BALANCE_TAG:-dev}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5000"
+      DATA_DIR: /data
+      TRUST_PROXY: "1"
+      HUB_URL: /
+    volumes:
+      - balance-data:/data
+    expose:
+      - "5000"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  kartu:
+    <<: *node-app
+    build: ${KARTU_DIR:-./apps/kartu}
+    image: nyuciyuk/kartu:${KARTU_TAG:-dev}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4000"
+      DB_PATH: /data/tracker.db
+      TRUST_PROXY: "1"
+      HUB_URL: /
+    volumes:
+      - kartu-data:/data
+    expose:
+      - "4000"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  garasi:
+    <<: *node-app
+    build: ${GARASI_DIR:-./apps/garasi}
+    image: nyuciyuk/garasi:${GARASI_TAG:-dev}
+    environment:
+      GARAGE_HOST: 0.0.0.0
+      GARAGE_PORT: "4321"
+      GARAGE_DB: /data/garage.db
+      HUB_URL: /
+    volumes:
+      - garasi-data:/data
+    expose:
+      - "4321"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+networks:
+  # Caddy's network for the published port.
+  edge: {}
+  # Apps talk only to Caddy: no published ports and no route to the internet.
+  apps:
+    internal: true
+
+volumes:
+  balance-data:
+  kartu-data:
+  garasi-data:

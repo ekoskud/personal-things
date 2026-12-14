@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Check out each app repository at the commit pinned in release.env, into apps/<app> (detached HEAD).
+#
+# Usage: bin/fetch-apps [app ...]        (default: all apps)
+#
+# Environment:
+#   <APP>_REF=<sha|branch|tag>  override the pinned ref (non-SHA refs need ALLOW_UNPINNED=1)
+#   <APP>_REPO=<url>            override the repository URL
+#   <APP>_DIR=<path>            build from this directory instead; fetch-apps leaves it alone
+#
+# Idempotent: an existing checkout is reused, only missing commits are fetched, and the working
+# tree is reset to exactly the requested commit (apps/ is managed by this script; local edits there
+# are discarded).
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+require_cmd git
+load_release
+validate_release
+
+fetch_app() {
+  local app=$1 U dir repo ref sha
+  U=$(upper "$app")
+  dir=$(default_app_dir "$app")
+  if [[ -n $(var "${U}_DIR") && $(var "${U}_DIR") != "$dir" ]]; then
+    log "$app: ${U}_DIR is set ($(var "${U}_DIR")); not fetching"
+    return 0
+  fi
+  repo=$(var "${U}_REPO")
+  ref=$(var "${U}_REF")
+
+  if [[ ! -d $dir/.git ]]; then
+    log "$app: initialising $dir"
+    mkdir -p "$dir"
+    git -C "$dir" init -q
+    git -C "$dir" remote add origin "$repo"
+  elif [[ $(git -C "$dir" remote get-url origin 2>/dev/null) != "$repo" ]]; then
+    git -C "$dir" remote set-url origin "$repo" 2>/dev/null || git -C "$dir" remote add origin "$repo"
+  fi
+
+  if is_full_sha "$ref"; then
+    sha=$ref
+    if ! git -C "$dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
+      log "$app: fetching $sha from $repo"
+      # GitHub serves any reachable commit by SHA; fall back to a full fetch for other hosts.
+      git -C "$dir" fetch -q --depth=1 origin "$sha" 2>/dev/null ||
+        git -C "$dir" fetch -q origin '+refs/heads/*:refs/remotes/origin/*' --tags ||
+        die "$app: fetch from $repo failed"
+    fi
+    git -C "$dir" cat-file -e "$sha^{commit}" 2>/dev/null ||
+      die "$app: commit $sha not found in $repo (pushed? typo in release.env?)"
+  else
+    [[ ${ALLOW_UNPINNED:-0} == 1 ]] ||
+      die "$app: ${U}_REF=$ref is not a full commit SHA (set ALLOW_UNPINNED=1 to build a branch or tag)"
+    log "$app: fetching ref '$ref' from $repo (unpinned)"
+    git -C "$dir" fetch -q --depth=1 origin "$ref" || die "$app: ref '$ref' not found in $repo"
+    sha=$(git -C "$dir" rev-parse FETCH_HEAD)
+  fi
+
+  git -C "$dir" -c advice.detachedHead=false checkout -q --force --detach "$sha"
+  git -C "$dir" clean -qffdx
+  [[ $(git -C "$dir" rev-parse HEAD) == "$sha" ]] || die "$app: checkout did not land on $sha"
+  log "$app: at $sha${ref:+ (ref $ref)}"
+}
+
+targets=("$@")
+((${#targets[@]})) || targets=("${APPS[@]}")
+for app in "${targets[@]}"; do
+  is_app "$app" || die "unknown app: $app (apps: ${APPS[*]})"
+  fetch_app "$app"
+done
+log "suite ${SUITE_VERSION}: sources ready"

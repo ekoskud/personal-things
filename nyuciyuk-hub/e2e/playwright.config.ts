@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The suite runs inside the compose network and talks to Caddy as http://hub (see docker-compose.e2e.yml).
-const BASE_URL = process.env.BASE_URL ?? 'http://hub';
+// The suite runs inside the compose network and talks to Caddy as http://hub:8080 (see compose.e2e.yml).
+const BASE_URL = process.env.BASE_URL ?? 'http://hub:8080';
 
 const desktop = {
   ...devices['Desktop Chrome'],
@@ -40,7 +40,7 @@ export default defineConfig({
     // Full Chromium (new headless) rather than the headless shell: it honours the secure-origin flag below.
     channel: 'chromium',
     launchOptions: {
-      // Service workers need a secure context; plain http://hub is not one by default.
+      // Service workers need a secure context; plain http://hub:8080 is not one by default.
       args: [`--unsafely-treat-insecure-origin-as-secure=${BASE_URL}`],
     },
   },

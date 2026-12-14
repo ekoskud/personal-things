@@ -1,0 +1,16 @@
+# Staging on the LAN (stillmen.dell): plain HTTP on a LAN address, so cookies are not marked
+# Secure. Never expose this environment to the internet.
+services:
+  caddy:
+    ports:
+      - "${BIND_ADDR:?set BIND_ADDR in .env.staging-lan}:${HUB_PORT:-8091}:8080"
+
+  balance:
+    environment:
+      COOKIE_SECURE: "false"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env.staging-lan}
+
+  kartu:
+    environment:
+      COOKIE_SECURE: "0"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env.staging-lan}

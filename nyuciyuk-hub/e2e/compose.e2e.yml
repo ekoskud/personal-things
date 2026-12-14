@@ -1,11 +1,12 @@
-# E2E override: use together with ../docker-compose.yml (see run.sh).
-#   docker compose -p e2e-nyuciyuk-hub -f docker-compose.yml -f e2e/docker-compose.e2e.yml ...
+# E2E override: use together with ../compose.yml (see run.sh, which sets the image tags).
+#   docker compose -p e2e-nyuciyuk-hub -f compose.yml -f e2e/compose.e2e.yml --profile e2e ...
 # Paths are relative to the hub directory (the first compose file's directory).
 #
-# The browser reaches Caddy as http://hub inside the compose network. Caddy's site address
-# is "http://" (any host), the apps' host allowlist compares the Host header's hostname with
+# The browser reaches Caddy as http://hub:8080 on the edge network. Caddy's site address is
+# "http://" (any host), the apps' host allowlist compares the Host header's hostname with
 # ALLOWED_HOSTS, and their CSRF checks compare Origin with Host, so "hub" must be allowed.
-# Tests run over plain http, so secure cookies are switched off.
+# Tests run over plain http, so secure cookies are switched off. Everything else (read-only root
+# FS, dropped capabilities, internal app network, limits) is the production configuration.
 
 x-fast-health: &fast-health
   interval: 3s
@@ -15,10 +16,10 @@ x-fast-health: &fast-health
 
 services:
   caddy:
-    ports: !override
-      - "127.0.0.1:${HUB_PORT:-18090}:80"
+    ports:
+      - "127.0.0.1:${HUB_PORT:-18090}:8080"
     networks:
-      default:
+      edge:
         aliases:
           - hub
     healthcheck:
@@ -43,14 +44,17 @@ services:
       <<: *fast-health
 
   playwright:
-    # Keep the tag in sync with @playwright/test in e2e/package.json.
-    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    # run.sh derives the tag from @playwright/test in package-lock.json, so they never drift.
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?run e2e/run.sh}-noble
     working_dir: /e2e
     user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
     init: true
     ipc: host
+    # Edge network only: npm needs the internet; the apps stay unreachable except through Caddy.
+    networks:
+      - edge
     environment:
-      BASE_URL: http://hub
+      BASE_URL: http://hub:8080
       HOME: /tmp
       CI: "1"
     volumes:
@@ -58,11 +62,5 @@ services:
     command: ["sh", "-c", "npm ci --no-audit --no-fund && npx playwright test"]
     depends_on:
       caddy:
-        condition: service_healthy
-      balance:
-        condition: service_healthy
-      kartu:
-        condition: service_healthy
-      garasi:
         condition: service_healthy
     profiles: ["e2e"]
