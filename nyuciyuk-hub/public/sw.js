@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const ASSET_CACHE = `hub-assets-${VERSION}`;
 const KEEP = [SHELL_CACHE, ASSET_CACHE];

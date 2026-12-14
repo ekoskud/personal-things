@@ -32,6 +32,19 @@ export interface AppDriver {
   primaryName: string;
   /** Lock-screen and main-screen headings in each language (for the shared `suite-lang` tests). */
   headings: Record<'en' | 'id', { lock: string; shell: string }>;
+  /** Go from the unlocked app shell to the Settings page (desktop sidebar or phone navigation). */
+  openSettings(page: Page): Promise<void>;
+  /** Settings section titles (EN), in the canonical suite order (see the Ledger Suite Settings spec). */
+  settingsSections: string[];
+}
+
+/** Settings page heading in either language. */
+export const settingsHeading = (page: Page) => page.getByRole('heading', { level: 1, name: /^(Settings|Pengaturan)$/ });
+
+/** The vanilla apps route by hash; going through the URL avoids depending on how each viewport shows the nav. */
+async function openHashSettings(page: Page) {
+  await page.evaluate(() => { location.hash = 'settings'; });
+  await expect(settingsHeading(page)).toBeVisible();
 }
 
 export const hubLink = (page: Page) => page.getByRole('link', { name: /dashboard/i }).first();
@@ -63,6 +76,8 @@ export const balance: AppDriver = {
     en: { lock: 'Welcome back', shell: 'Overview' },
     id: { lock: 'Selamat datang kembali', shell: 'Ringkasan' },
   },
+  openSettings: openHashSettings,
+  settingsSections: ['Appearance', 'Currency & exchange rates', 'Security', 'Data & backup', 'About'],
   primaryName: 'E2E Payroll',
   async addPrimary(page) {
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Bank balances|Banks/ }).first().click();
@@ -107,6 +122,8 @@ export const kartu: AppDriver = {
     en: { lock: 'Welcome back', shell: 'Overview' },
     id: { lock: 'Selamat datang kembali', shell: 'Ringkasan' },
   },
+  openSettings: openHashSettings,
+  settingsSections: ['Appearance', 'Categories', 'Labels', 'Security', 'Data & backup', 'About', 'Danger zone'],
   primaryName: 'BCA Visa Everyday',
   async addPrimary(page) {
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Cards/ }).first().click();
@@ -156,6 +173,12 @@ export const garasi: AppDriver = {
     en: { lock: 'Garasi is locked', shell: 'Overview' },
     id: { lock: 'Garasi terkunci', shell: 'Ringkasan' },
   },
+  // No URL routing: the sidebar (desktop) or the bottom dock (phones) has a "Settings" button.
+  async openSettings(page) {
+    await page.getByRole('button', { name: /^(Settings|Pengaturan)$/ }).filter({ visible: true }).first().click();
+    await expect(settingsHeading(page)).toBeVisible();
+  },
+  settingsSections: ['Appearance', 'Security', 'Data & backup', 'About'],
   primaryName: 'Honda Civic',
   async addPrimary(page) {
     await page.getByRole('button', { name: 'Add vehicle' }).first().click();

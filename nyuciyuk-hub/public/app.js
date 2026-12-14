@@ -2,7 +2,8 @@
 (function () {
   'use strict';
 
-  var THEME_KEY = 'hub-theme';
+  // Suite-wide theme preference, shared with the apps on this origin (theme.js migrates the old "hub-theme" key).
+  var THEME_KEY = 'suite-theme';
   var THEMES = ['system', 'light', 'dark'];
   var THEME_COLORS = { light: '#F3F2EE', dark: '#0A0B0A' };
   var root = document.documentElement;
@@ -17,7 +18,7 @@
     try { var t = localStorage.getItem(THEME_KEY); return THEMES.indexOf(t) >= 0 ? t : 'system'; } catch (e) { return 'system'; }
   }
   function saveTheme(t) {
-    try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
   }
 
   function applyTheme(t) {
@@ -50,9 +51,11 @@
       saveTheme(current);
       applyTheme(current);
     });
-    // Another tab changed the theme.
+    // Another tab, or another suite app on this origin, changed the theme (key null = storage cleared).
     window.addEventListener('storage', function (e) {
-      if (e.key === THEME_KEY) { current = readTheme(); applyTheme(current); }
+      if (e.key !== THEME_KEY && e.key !== null) return;
+      var next = readTheme();
+      if (next !== current) { current = next; applyTheme(current); }
     });
     i18n.onChange(function () { applyTheme(current); });
   }

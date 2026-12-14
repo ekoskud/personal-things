@@ -1,12 +1,13 @@
 import path from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { APPS, PIN } from './support/apps';
+import { APPS, PIN, settingsHeading } from './support/apps';
 
 /*
  * Design-review artifacts, not snapshot assertions: full-page screenshots of the hub and of each app's
- * lock screen and main screen, light and dark, per viewport project. Also in Indonesian: the hub (hub-id-*) and
- * each app in light (<app>-lock-id-light, <app>-main-id-light). Saved to output/screenshots/.
+ * lock screen, main screen and Settings page, light and dark, per viewport project. Also in Indonesian: the hub
+ * (hub-id-*) and each app in light (<app>-lock-id-light, <app>-main-id-light, <app>-settings-id-light).
+ * Saved to output/screenshots/.
  */
 const SCHEMES = ['light', 'dark'] as const;
 const LANGS = ['en', 'id'] as const;
@@ -55,6 +56,10 @@ for (const app of APPS) {
       await app.enterPin(page, PIN);
       await expect(app.shell(page)).toBeVisible();
       await shot(page, info, `${app.key}-main-${scheme}`);
+
+      await app.openSettings(page);
+      await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+      await shot(page, info, `${app.key}-settings-${scheme}`);
     }
 
     await page.emulateMedia({ colorScheme: 'light' });
@@ -67,5 +72,8 @@ for (const app of APPS) {
     await app.enterPin(page, PIN);
     await expect(page.getByRole('heading', { level: 1, name: app.headings.id.shell })).toBeVisible();
     await shot(page, info, `${app.key}-main-id-light`);
+    await app.openSettings(page);
+    await expect(settingsHeading(page)).toHaveText('Pengaturan');
+    await shot(page, info, `${app.key}-settings-id-light`);
   });
 }

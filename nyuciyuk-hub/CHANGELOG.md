@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- The theme choice is suite-wide: the hub stores it in `localStorage["suite-theme"]` (shared with the
+  apps on the same origin, like `suite-lang`) and follows changes made in other tabs and apps live.
+  The old `hub-theme` value is migrated once. Service worker cache bumped to v5.
+
 ## [1.0.1] - 2026-12-14
 
 ### Changed

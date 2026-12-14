@@ -29,7 +29,7 @@ test.describe('hub', () => {
     }
   });
 
-  test('theme toggle cycles system -> light -> dark and persists', async ({ page }) => {
+  test('theme toggle cycles system -> light -> dark and persists in suite-theme', async ({ page }) => {
     await page.goto('/');
     const html = page.locator('html');
     const toggle = page.getByRole('button', { name: /^Theme/ });
@@ -39,7 +39,7 @@ test.describe('hub', () => {
     await expect(html).toHaveAttribute('data-theme', 'light');
     await toggle.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    expect(await page.evaluate(() => localStorage.getItem('hub-theme'))).toBe('dark');
+    expect(await page.evaluate(() => localStorage.getItem('suite-theme'))).toBe('dark');
 
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
@@ -47,7 +47,49 @@ test.describe('hub', () => {
 
     await toggle.click();
     await expect(html).not.toHaveAttribute('data-theme', /.+/);
+    expect(await page.evaluate(() => localStorage.getItem('suite-theme'))).toBe('system');
+    // The pre-suite key is never written.
     expect(await page.evaluate(() => localStorage.getItem('hub-theme'))).toBeNull();
+  });
+
+  test('theme migrates once from the old hub-theme key', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => { localStorage.removeItem('suite-theme'); localStorage.setItem('hub-theme', 'dark'); });
+    await page.reload();
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByRole('button', { name: /^Theme: Dark/ })).toHaveAttribute('data-pref', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('suite-theme'))).toBe('dark');
+
+    // Once suite-theme is set, the old key is ignored.
+    await page.evaluate(() => { localStorage.setItem('suite-theme', 'light'); localStorage.setItem('hub-theme', 'dark'); });
+    await page.reload();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('an open hub follows a theme change made in another tab', async ({ page, context }) => {
+    await page.goto('/');
+    const html = page.locator('html');
+    const toggle = page.getByRole('button', { name: /^Theme/ });
+    await expect(toggle).toHaveAttribute('data-pref', 'system');
+
+    const other = await context.newPage();
+    await other.goto('/');
+    await other.evaluate(() => localStorage.setItem('suite-theme', 'dark'));
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    // The toggle's state and label follow, so the next click continues from the new value.
+    await expect(toggle).toHaveAttribute('data-pref', 'dark');
+    await expect(toggle).toHaveAccessibleName('Theme: Dark. Switch to system');
+    await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#0A0B0A');
+
+    await other.evaluate(() => localStorage.setItem('suite-theme', 'light'));
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(toggle).toHaveAttribute('data-pref', 'light');
+    await other.close();
+
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('suite-theme'))).toBe('dark');
   });
 
   test('language toggle switches to Indonesian, persists and is shared with the apps', async ({ page, context }) => {
