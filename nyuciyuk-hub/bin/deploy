@@ -6,8 +6,8 @@
 # 1. preflight: docker/compose, free disk, release.env sanity, compose config
 # 2. bin/fetch-apps (skip with SKIP_FETCH=1), resolve image tags
 #    (prod refuses unpinned or locally modified sources unless ALLOW_UNPINNED=1)
-# 3. bin/backup --reason predeploy (always; a failed backup aborts the deploy)
-# 4. build images nyuciyuk/<app>:<sha12> and nyuciyuk/hub:<content hash>
+# 3. build images nyuciyuk/<app>:<sha12> and nyuciyuk/hub:<content hash> (stack untouched)
+# 4. bin/backup --reason predeploy (always; a failed backup aborts the deploy)
 # 5. docker compose up -d --wait, then smoke checks through Caddy
 # 6. success: record the release in $STATE_DIR/current.env (the old one becomes previous.env)
 #    failure after step 5 started: roll back to the recorded current release and exit non-zero
@@ -58,13 +58,13 @@ else
   log "no release recorded for $PROJECT yet (first deploy with this tooling): automatic rollback is unavailable"
 fi
 
-# --- 3. backup -----------------------------------------------------------------------------
-log "backup before deploy"
-"$HUB_DIR/bin/backup" "$ENV_NAME" --reason predeploy || die "backup failed; nothing was changed"
-
-# --- 4. build ------------------------------------------------------------------------------
+# --- 3. build (the running stack is not touched yet) -------------------------------------------
 log "building images"
 dc build caddy balance kartu garasi || die "build failed; nothing was changed"
+
+# --- 4. backup, as close to the switch-over as possible ----------------------------------------
+log "backup before deploy"
+"$HUB_DIR/bin/backup" "$ENV_NAME" --reason predeploy || die "backup failed; nothing was changed"
 
 # --- 5. start and verify -------------------------------------------------------------------
 rollback_now() {
