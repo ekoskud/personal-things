@@ -11,8 +11,8 @@ test.describe('hub', () => {
   test('loads with title, brand and greeting', async ({ page }) => {
     const res = await page.goto('/');
     expect(res?.status()).toBe(200);
-    await expect(page).toHaveTitle('nyuciyuk');
-    await expect(page.getByRole('link', { name: /nyuciyuk/ }).first()).toBeVisible();
+    await expect(page).toHaveTitle('NyuciYuk');
+    await expect(page.getByRole('link', { name: /NyuciYuk/ }).first()).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)\.$/);
     // English is the default; navigator.language is not used.
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -73,7 +73,7 @@ test.describe('hub', () => {
     await expect(page.getByText('Keuangan, kartu kredit, dan kendaraan Anda')).toBeVisible();
     await expect(page.getByText('01 · Kekayaan bersih')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Tema: Sistem/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'nyuciyuk — beranda' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'NyuciYuk — beranda' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('suite-lang'))).toBe('id');
     await expect(other.locator('html')).toHaveAttribute('lang', 'id');
     await expect(other.getByRole('heading', { level: 1 })).toHaveText(/^Selamat /);

@@ -1,4 +1,4 @@
-/* nyuciyuk hub: theme and language toggles, greeting, app health dots, offline note, service worker registration. */
+/* NyuciYuk hub: theme and language toggles, greeting, app health dots, offline note, service worker registration. */
 (function () {
   'use strict';
 

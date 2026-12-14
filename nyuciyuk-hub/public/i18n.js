@@ -1,5 +1,5 @@
 /*
- * nyuciyuk hub i18n: English (default) and Indonesian.
+ * NyuciYuk hub i18n: English (default) and Indonesian.
  *
  * Loaded blocking in <head> so <html lang> is right before first paint. The static HTML is English; when the
  * stored language is not English the page is kept invisible (html.i18n-pending) until the DOM has been
@@ -23,7 +23,7 @@
   var DICT = {
     en: {
       'lang.label': 'Language',
-      'brand.home': 'nyuciyuk — home',
+      'brand.home': 'NyuciYuk — home',
       'brand.subtitle': 'Suite',
       'hello.fallback': 'Hello.',
       'hello.morning': 'Good morning',
@@ -51,7 +51,7 @@
     },
     id: {
       'lang.label': 'Bahasa',
-      'brand.home': 'nyuciyuk — beranda',
+      'brand.home': 'NyuciYuk — beranda',
       'brand.subtitle': 'Suite',
       'hello.fallback': 'Halo.',
       'hello.morning': 'Selamat pagi',

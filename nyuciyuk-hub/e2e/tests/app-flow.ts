@@ -63,7 +63,7 @@ export function appFlow(app: AppDriver) {
       await expect(link).toHaveAttribute('href', '/');
       await link.click();
       await expect(page).toHaveURL(`${baseURL}/`);
-      await expect(page.getByRole('link', { name: /nyuciyuk/ }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /NyuciYuk/ }).first()).toBeVisible();
     });
   });
 }

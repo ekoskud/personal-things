@@ -1,5 +1,5 @@
 /*
- * nyuciyuk hub service worker (scope "/").
+ * NyuciYuk hub service worker (scope "/").
  *
  * It only ever handles the hub's own static assets. Requests under the app prefixes
  * (/balance/, /kartu/, /garasi/) and any /api/ path are never intercepted: no respondWith,
@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const ASSET_CACHE = `hub-assets-${VERSION}`;
 const KEEP = [SHELL_CACHE, ASSET_CACHE];

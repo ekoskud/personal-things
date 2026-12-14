@@ -1,4 +1,4 @@
-# nyuciyuk hub — single origin, path-based routing.
+# NyuciYuk hub — single origin, path-based routing.
 # TLS terminates at Cloudflare; cloudflared forwards plain HTTP to 127.0.0.1:${HUB_PORT} -> this container's :8080.
 {
 	auto_https off

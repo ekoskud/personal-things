@@ -1,7 +1,7 @@
 {
   "name": "nyuciyuk-hub-e2e",
   "private": true,
-  "description": "End-to-end tests for the nyuciyuk hub and its three apps, run through Caddy.",
+  "description": "End-to-end tests for the NyuciYuk hub and its three apps, run through Caddy.",
   "scripts": {
     "test": "playwright test",
     "report": "playwright show-report output/report"
