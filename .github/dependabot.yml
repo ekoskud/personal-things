@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Caddy base image of the hub (nyuciyuk-hub/Dockerfile, pinned by version and digest).
+  - package-ecosystem: docker
+    directory: /nyuciyuk-hub
+    schedule:
+      interval: weekly
+
+  # Playwright: e2e/run.sh derives the browser image tag from package.json, so a bump here
+  # updates both together.
+  - package-ecosystem: npm
+    directory: /nyuciyuk-hub/e2e
+    schedule:
+      interval: weekly
+    groups:
+      e2e:
+        patterns: ["*"]

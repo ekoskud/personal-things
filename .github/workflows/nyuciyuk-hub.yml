@@ -1,0 +1,89 @@
+name: nyuciyuk-hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "nyuciyuk-hub/**"
+      - ".github/workflows/nyuciyuk-hub.yml"
+  pull_request:
+    paths:
+      - "nyuciyuk-hub/**"
+      - ".github/workflows/nyuciyuk-hub.yml"
+  workflow_dispatch:
+    inputs:
+      balance_ref:
+        description: "balance-sheet ref to test instead of the pinned SHA (branch, tag or SHA; empty = release.env)"
+        required: false
+        default: ""
+      kartu_ref:
+        description: "kartukredit-tracker ref (empty = release.env)"
+        required: false
+        default: ""
+      garasi_ref:
+        description: "garage-management ref (empty = release.env)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nyuciyuk-hub-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: nyuciyuk-hub
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # shellcheck, docker and node are preinstalled on the ubuntu-latest runner.
+      - name: Static checks (shellcheck, compose config, caddy validate, manifest, JS syntax)
+        run: LINT_STRICT=1 bin/lint
+
+  e2e:
+    name: End-to-end
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Empty inputs fall back to the SHAs pinned in release.env.
+      BALANCE_REF: ${{ inputs.balance_ref }}
+      KARTU_REF: ${{ inputs.kartu_ref }}
+      GARASI_REF: ${{ inputs.garasi_ref }}
+      ALLOW_UNPINNED: ${{ (inputs.balance_ref != '' || inputs.kartu_ref != '' || inputs.garasi_ref != '') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch app sources
+        run: bin/fetch-apps
+      - name: Summary of tested sources
+        run: |
+          {
+            echo "### Sources under test"
+            echo "| app | commit |"
+            echo "|---|---|"
+            for app in balance kartu garasi; do
+              echo "| $app | \`$(git -C "apps/$app" rev-parse HEAD)\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run Playwright suite against the hardened stack
+        run: e2e/run.sh
+      - name: Upload report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-output-${{ github.run_id }}
+          path: nyuciyuk-hub/e2e/output/
+          retention-days: 14
+          if-no-files-found: warn
