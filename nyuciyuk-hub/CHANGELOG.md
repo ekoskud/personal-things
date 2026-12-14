@@ -6,10 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Changed
+- Settings pages of all three apps share one layout: single column, the same section order
+  (Appearance, app-specific sections, Security, Data & backup, About, Danger zone), the same row,
+  segmented-control and inline-confirmation patterns, and Theme, Language and "Lock now" rows in every app.
+- Garasi: the PIN fields in Settings match the other apps, and deleting an expense or a vehicle asks
+  for confirmation inside the app instead of a browser dialog.
 - The theme choice is suite-wide: the hub stores it in `localStorage["suite-theme"]` (shared with the
   apps on the same origin, like `suite-lang`) and follows changes made in other tabs and apps live.
-  The old `hub-theme` value is migrated once. Service worker cache bumped to v5.
+  Each app migrates its old per-app key once (`hub-theme`, `bs.theme`, `kk-theme`, `garasi-theme`).
+  Service worker cache bumped to v5.
 
 ## [1.0.1] - 2026-12-14
 
@@ -51,6 +59,7 @@ First versioned release of the suite at https://my.nyuciyuk.id.
 | Kartu Kredit Tracker | `49d4e07c2a86` | path-prefix support, hub link, Ledger Suite UI sync, EN/ID i18n, web manifest, CI |
 | Garasi | `2ea69f8848cd` | path-prefix support, Docker image, Ledger Suite redesign, PIN text input instead of keypad, EN/ID i18n, CI |
 
-[Unreleased]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.1...HEAD
+[Unreleased]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.1.0...HEAD
+[1.1.0]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.1...nyuciyuk-hub/v1.1.0
 [1.0.1]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.0...nyuciyuk-hub/v1.0.1
 [1.0.0]: https://github.com/ekoskud/personal-things/releases/tag/nyuciyuk-hub/v1.0.0
