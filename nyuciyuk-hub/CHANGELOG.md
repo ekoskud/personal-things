@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
+### Changed
+- Hub is titled "NyuciYuk Suite" (browser tab, installed app name, meta description, brand label).
+  The home-screen short name stays "NyuciYuk". Service worker cache bumped to v4.
+
 ## [1.0.0] - 2026-12-14
 
 First versioned release of the suite at https://my.nyuciyuk.id.
@@ -40,5 +46,6 @@ First versioned release of the suite at https://my.nyuciyuk.id.
 | Kartu Kredit Tracker | `49d4e07c2a86` | path-prefix support, hub link, Ledger Suite UI sync, EN/ID i18n, web manifest, CI |
 | Garasi | `2ea69f8848cd` | path-prefix support, Docker image, Ledger Suite redesign, PIN text input instead of keypad, EN/ID i18n, CI |
 
-[Unreleased]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.0...HEAD
+[Unreleased]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.1...HEAD
+[1.0.1]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.0...nyuciyuk-hub/v1.0.1
 [1.0.0]: https://github.com/ekoskud/personal-things/releases/tag/nyuciyuk-hub/v1.0.0

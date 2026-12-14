@@ -23,7 +23,7 @@
   var DICT = {
     en: {
       'lang.label': 'Language',
-      'brand.home': 'NyuciYuk — home',
+      'brand.home': 'NyuciYuk Suite — home',
       'brand.subtitle': 'Suite',
       'hello.fallback': 'Hello.',
       'hello.morning': 'Good morning',
@@ -51,7 +51,7 @@
     },
     id: {
       'lang.label': 'Bahasa',
-      'brand.home': 'NyuciYuk — beranda',
+      'brand.home': 'NyuciYuk Suite — beranda',
       'brand.subtitle': 'Suite',
       'hello.fallback': 'Halo.',
       'hello.morning': 'Selamat pagi',
