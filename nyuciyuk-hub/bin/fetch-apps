@@ -16,6 +16,9 @@ set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 
 require_cmd git
+# The checkouts are copied into images whose apps may run as an unprivileged user (garasi: USER node,
+# no chown of /app). A restrictive umask (027, 077) would make those files unreadable there.
+umask 022
 load_release
 validate_release
 
@@ -60,6 +63,8 @@ fetch_app() {
 
   git -C "$dir" -c advice.detachedHead=false checkout -q --force --detach "$sha"
   git -C "$dir" clean -qffdx
+  # Repair modes left by an earlier checkout made under a restrictive umask (git keeps unchanged files).
+  chmod -R u+rwX,go+rX "$dir"
   [[ $(git -C "$dir" rev-parse HEAD) == "$sha" ]] || die "$app: checkout did not land on $sha"
   log "$app: at $sha${ref:+ (ref $ref)}"
 }
