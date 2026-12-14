@@ -17,8 +17,11 @@ section() { printf '\n== %s\n' "$*"; }
 
 section "Environment"
 printf 'env=%s project=%s url=%s host=%s\n' "$ENV_NAME" "$PROJECT" "$SMOKE_URL" "$SMOKE_HOST"
-printf 'release.env: suite %s (balance %s, kartu %s, garasi %s)\n' \
-  "$SUITE_VERSION" "${BALANCE_REF:0:12}" "${KARTU_REF:0:12}" "${GARASI_REF:0:12}"
+# Short SHAs; branch/tag refs (overrides from .env.<env> or the shell) in full.
+short_ref() { if is_full_sha "$1"; then printf '%s' "${1:0:12}"; else printf '%s' "$1"; fi; }
+printf 'sources: suite %s (balance %s, kartu %s, garasi %s)%s\n' \
+  "$SUITE_VERSION" "$(short_ref "$BALANCE_REF")" "$(short_ref "$KARTU_REF")" "$(short_ref "$GARASI_REF")" \
+  "$([[ ${ALLOW_UNPINNED:-0} == 1 ]] && echo ' [ALLOW_UNPINNED=1]')"
 
 section "Recorded releases ($STATE_DIR)"
 for f in current previous; do
