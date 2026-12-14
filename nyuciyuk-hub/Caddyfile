@@ -48,7 +48,7 @@ http:// {
 		}
 
 		# The service worker, manifest and unversioned shell files are always revalidated so updates roll out.
-		@nocache path / /index.html /sw.js /manifest.webmanifest /styles.css /app.js /theme.js
+		@nocache path / /index.html /sw.js /manifest.webmanifest /styles.css /app.js /theme.js /i18n.js
 		header @nocache Cache-Control "no-cache"
 
 		# Fonts and icons change rarely; the service worker also caches them.

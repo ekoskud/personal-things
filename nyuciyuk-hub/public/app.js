@@ -1,12 +1,17 @@
-/* nyuciyuk hub: theme toggle, greeting, app health dots, offline note, service worker registration. */
+/* nyuciyuk hub: theme and language toggles, greeting, app health dots, offline note, service worker registration. */
 (function () {
   'use strict';
 
   var THEME_KEY = 'hub-theme';
   var THEMES = ['system', 'light', 'dark'];
-  var THEME_NAMES = { system: 'Sistem', light: 'Terang', dark: 'Gelap' };
   var THEME_COLORS = { light: '#F3F2EE', dark: '#0A0B0A' };
   var root = document.documentElement;
+  // i18n.js is loaded blocking in <head>; the fallback keeps the hub usable if it is missing.
+  var i18n = window.HubI18n || {
+    t: function (k) { return k; }, lang: function () { return 'en'; }, langs: ['en'], locale: function () { return 'en-US'; },
+    set: function () {}, translate: function () {}, onChange: function () {},
+  };
+  var t = i18n.t;
 
   function readTheme() {
     try { var t = localStorage.getItem(THEME_KEY); return THEMES.indexOf(t) >= 0 ? t : 'system'; } catch (e) { return 'system'; }
@@ -28,10 +33,10 @@
     var btn = document.getElementById('theme-btn');
     if (btn) {
       var next = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length];
-      var label = 'Tema: ' + THEME_NAMES[t] + '. Ganti ke ' + THEME_NAMES[next];
+      var name = i18n.t('theme.' + t);
       btn.setAttribute('data-pref', t);
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('title', 'Tema: ' + THEME_NAMES[t]);
+      btn.setAttribute('aria-label', i18n.t('theme.switch', { name: name, nextLower: i18n.t('theme.' + next).toLowerCase() }));
+      btn.setAttribute('title', i18n.t('theme.label', { name: name }));
     }
   }
 
@@ -49,13 +54,27 @@
     window.addEventListener('storage', function (e) {
       if (e.key === THEME_KEY) { current = readTheme(); applyTheme(current); }
     });
+    i18n.onChange(function () { applyTheme(current); });
+  }
+
+  function initLang() {
+    var btn = document.getElementById('lang-btn');
+    if (!btn) return;
+    var code = btn.querySelector('.lang-code');
+    function sync() { if (code) code.textContent = i18n.lang().toUpperCase(); }
+    btn.addEventListener('click', function () {
+      var langs = i18n.langs;
+      i18n.set(langs[(langs.indexOf(i18n.lang()) + 1) % langs.length]);
+    });
+    i18n.onChange(sync);
+    sync();
   }
 
   function greeting(hour) {
-    if (hour >= 4 && hour < 11) return 'Selamat pagi';
-    if (hour >= 11 && hour < 15) return 'Selamat siang';
-    if (hour >= 15 && hour < 18) return 'Selamat sore';
-    return 'Selamat malam';
+    if (hour >= 4 && hour < 11) return t('hello.morning');
+    if (hour >= 11 && hour < 15) return t('hello.afternoon');
+    if (hour >= 15 && hour < 18) return t('hello.evening');
+    return t('hello.night');
   }
 
   function initGreeting() {
@@ -65,7 +84,7 @@
     var d = document.getElementById('today');
     if (d) {
       try {
-        d.textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+        d.textContent = new Intl.DateTimeFormat(i18n.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
       } catch (e) { /* keep the static label */ }
     }
   }
@@ -77,15 +96,16 @@
     var label = el.querySelector('.status-l');
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 5000);
-    function set(state, text) {
+    function set(state, key) {
       clearTimeout(timer);
       el.setAttribute('data-state', state);
-      if (label) label.textContent = text;
+      // The label is a translation key so a language switch can relabel it (data-i18n).
+      if (label) { label.setAttribute('data-i18n', key); label.textContent = t(key); }
       el.hidden = false;
     }
     fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined, headers: { Accept: 'application/json' } })
-      .then(function (r) { set(r.ok ? 'up' : 'down', r.ok ? 'Online' : 'Gangguan'); })
-      .catch(function () { set('down', navigator.onLine === false ? 'Offline' : 'Tak terjangkau'); });
+      .then(function (r) { set(r.ok ? 'up' : 'down', r.ok ? 'status.up' : 'status.degraded'); })
+      .catch(function () { set('down', navigator.onLine === false ? 'status.offline' : 'status.unreachable'); });
   }
 
   function initHealth() {
@@ -110,7 +130,9 @@
   }
 
   initTheme();
+  initLang();
   initGreeting();
+  i18n.onChange(initGreeting);
   initOffline();
   initHealth();
   initServiceWorker();

@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const ASSET_CACHE = `hub-assets-${VERSION}`;
 const KEEP = [SHELL_CACHE, ASSET_CACHE];
@@ -20,6 +20,7 @@ const SHELL = [
   '/styles.css',
   '/app.js',
   '/theme.js',
+  '/i18n.js',
   '/manifest.webmanifest',
   '/favicon.svg',
 ];

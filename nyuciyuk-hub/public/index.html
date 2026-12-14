@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,37 +19,41 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
-  <!-- Applies the saved theme before first paint (external file: CSP has no 'unsafe-inline'). -->
+  <!-- Apply the saved theme and language before first paint (external files: CSP has no 'unsafe-inline'). -->
   <script src="/theme.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <div class="page">
     <header class="top">
-      <a class="brand" href="/" aria-label="nyuciyuk — beranda">
+      <a class="brand" href="/" aria-label="nyuciyuk — home" data-i18n-aria-label="brand.home">
         <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="16" class="mark-bg"/>
           <rect x="14.5" y="31" width="9" height="16" rx="4.5" fill="#7FD3BA"/>
           <rect x="27.5" y="23" width="9" height="24" rx="4.5" fill="#C6F03A"/>
           <rect x="40.5" y="15" width="9" height="32" rx="4.5" fill="#FFB020"/>
         </svg>
-        <span class="brand-name">nyuciyuk<span>Suite</span></span>
+        <span class="brand-name">nyuciyuk<span data-i18n="brand.subtitle">Suite</span></span>
       </a>
-      <button class="iconbtn theme-btn" type="button" id="theme-btn" data-pref="system" aria-label="Tema: Sistem" title="Tema: Sistem">
-        <svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-        <svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        <svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-      </button>
+      <div class="top-actions">
+        <button class="iconbtn lang-btn" type="button" id="lang-btn" aria-label="Language" title="Language" data-i18n-aria-label="lang.label" data-i18n-title="lang.label"><span class="lang-code" aria-hidden="true">EN</span></button>
+        <button class="iconbtn theme-btn" type="button" id="theme-btn" data-pref="system" aria-label="Theme: System" title="Theme: System">
+          <svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+          <svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
     </header>
 
     <main class="main">
       <section class="hello" aria-labelledby="greeting">
         <p class="eyebrow" id="today">Ledger Suite</p>
-        <h1 id="greeting">Halo.</h1>
-        <p class="lede">Keuangan, kartu kredit, dan kendaraan kamu — semuanya di satu tempat.</p>
+        <h1 id="greeting">Hello.</h1>
+        <p class="lede" data-i18n="hello.lede">Your finances, credit cards and vehicles — all in one place.</p>
       </section>
 
-      <p class="offline-note" id="offline-note" role="status" hidden>Kamu sedang offline. Aplikasi akan terbuka lagi begitu koneksi kembali.</p>
+      <p class="offline-note" id="offline-note" role="status" data-i18n="offline.note" hidden>You are offline. The apps will open again as soon as the connection is back.</p>
 
       <ul class="apps" role="list">
         <li>
@@ -60,9 +64,9 @@
               </span>
               <span class="status" data-health="/balance/api/health" hidden><i aria-hidden="true"></i><span class="status-l"></span></span>
             </span>
-            <span class="app-label">01 · Kekayaan bersih</span>
+            <span class="app-label" data-i18n="app.balance.label">01 · Net worth</span>
             <span class="app-name">Balance Sheet</span>
-            <span class="app-desc">Pantau net worth kamu: rekening, aset, dan utang dalam satu neraca.</span>
+            <span class="app-desc" data-i18n="app.balance.desc">Track your net worth: accounts, assets and debts on one balance sheet.</span>
             <span class="app-foot">
               <span class="app-path">/balance</span>
               <span class="arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
@@ -77,9 +81,9 @@
               </span>
               <span class="status" data-health="/kartu/api/health" hidden><i aria-hidden="true"></i><span class="status-l"></span></span>
             </span>
-            <span class="app-label">02 · Kartu kredit</span>
+            <span class="app-label" data-i18n="app.kartu.label">02 · Credit cards</span>
             <span class="app-name">Kartu Kredit Tracker</span>
-            <span class="app-desc">Catat tagihan, jatuh tempo, dan sisa limit setiap kartu kredit.</span>
+            <span class="app-desc" data-i18n="app.kartu.desc">Keep track of bills, due dates and the remaining limit of every credit card.</span>
             <span class="app-foot">
               <span class="app-path">/kartu</span>
               <span class="arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
@@ -94,9 +98,9 @@
               </span>
               <span class="status" data-health="/garasi/api/health" hidden><i aria-hidden="true"></i><span class="status-l"></span></span>
             </span>
-            <span class="app-label">03 · Kendaraan</span>
+            <span class="app-label" data-i18n="app.garasi.label">03 · Vehicles</span>
             <span class="app-name">Garasi</span>
-            <span class="app-desc">Kelola kendaraan, servis, dan pengeluaran garasi dari satu tempat.</span>
+            <span class="app-desc" data-i18n="app.garasi.desc">Manage your vehicles, services and garage expenses from one place.</span>
             <span class="app-foot">
               <span class="app-path">/garasi</span>
               <span class="arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
@@ -107,7 +111,7 @@
     </main>
 
     <footer class="foot">
-      <span>Ledger Suite</span>
+      <span data-i18n="foot.suite">Ledger Suite</span>
       <span class="foot-host">my.nyuciyuk.id</span>
     </footer>
   </div>
