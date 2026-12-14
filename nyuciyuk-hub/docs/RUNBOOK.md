@@ -36,6 +36,26 @@ Prod refuses unpinned builds (overridden `*_DIR`, branch refs, modified checkout
 hotfix from a local checkout: `ALLOW_UNPINNED=1 BALANCE_DIR=/path/to/checkout bin/deploy prod`, and pin
 the commit in `release.env` right after.
 
+### Staging app branches before they are pinned
+
+`staging-lan` may run unpinned sources (only prod refuses them). Put the overrides in `.env.staging-lan` so
+every later `bin/deploy staging-lan` builds the same thing:
+
+```sh
+ALLOW_UNPINNED=1
+BALANCE_REF=feat/my-branch          # any branch or tag; bin/fetch-apps resolves it to a commit
+# Not pushed yet? Point <APP>_REPO at a local mirror, e.g. from a bundle made on your workstation:
+#   git -C ~/src/balance-sheet bundle create balance.bundle feat/my-branch   (copy it to the host)
+#   git clone --bare balance.bundle ~/stillmen/nyuciyuk-staging-src/balance-sheet.git
+#   (to update: git -C …/balance-sheet.git fetch <new bundle> 'refs/heads/*:refs/heads/*')
+BALANCE_REPO=file:///home/stillmen/stillmen/nyuciyuk-staging-src/balance-sheet.git
+```
+
+Images are still tagged by commit, so `bin/rollback staging-lan` works as usual. Alternatives without git:
+`BALANCE_DIR=/path/to/sources` (any directory), or a `git archive` export in `apps/<app>` deployed with
+`SKIP_FETCH=1` (otherwise `bin/fetch-apps` replaces it). Such builds are tagged `local-<content hash>`.
+Remove the overrides again once the commits are pinned in `release.env`.
+
 ## Rollback
 
 ```sh

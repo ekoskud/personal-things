@@ -76,6 +76,7 @@ Settings (`.env.<env>`; variables already set in the shell win):
 | `STATE_ROOT` | `~/.local/state/nyuciyuk` | Deploy state (`<project>/current.env`, `previous.env`, `history.log`) |
 | `MIN_FREE_GB` | `3` | Free disk `bin/deploy` requires |
 | `BALANCE_DIR`, `KARTU_DIR`, `GARASI_DIR` | `./apps/<app>` | Build an app from another checkout (marks the build unpinned) |
+| `<APP>_REF`, `<APP>_REPO`, `ALLOW_UNPINNED` | `release.env` | Build another ref/repository of an app; non-SHA refs need `ALLOW_UNPINNED=1` (staging: [RUNBOOK](docs/RUNBOOK.md#staging-app-branches-before-they-are-pinned)) |
 
 ## Releases
 

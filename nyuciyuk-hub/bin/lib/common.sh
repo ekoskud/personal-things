@@ -139,6 +139,17 @@ hub_content_tag() {
   ) | "${h[@]}" | cut -c1-12
 }
 
+# Content hash of a source directory without git metadata (what `docker build` would see, roughly).
+dir_content_tag() {
+  local -a h
+  read -ra h <<<"$(sha256_cmd)"
+  (
+    cd "$1" || exit 1
+    find . -type f ! -path './node_modules/*' ! -path './.git/*' ! -name .DS_Store -print0 |
+      LC_ALL=C sort -z | xargs -0 "${h[@]}"
+  ) | "${h[@]}" | cut -c1-12
+}
+
 # Sets <APP>_DIR (absolute) and <APP>_TAG for every app, plus HUB_TAG, and UNPINNED=1 when the
 # build would not be exactly the pinned release (overridden source dir, non-SHA ref, local edits).
 # Requires load_release first.
@@ -161,16 +172,18 @@ resolve_tags() {
         warn "$a: working tree has local changes ($dir)"
       fi
     else
+      # No commit to name the image after (e.g. a `git archive` export): tag it by content, so a later
+      # deploy of other sources never overwrites the image a recorded release (rollback) points to.
       head=""
-      tag="local"
+      tag="local-$(dir_content_tag "$dir")"
       UNPINNED=1
-      warn "$a: $dir is not a git checkout; image tag is 'local'"
+      warn "$a: $dir is not a git checkout; image tag is '$tag'"
     fi
     if [[ $dir != "$(default_app_dir "$a")" ]]; then
       UNPINNED=1
       warn "$a: building from overridden ${U}_DIR=$dir"
-    elif is_full_sha "$ref" && [[ $head != "$ref" ]]; then
-      die "$a: checkout is at ${head:-?}, release pins $ref (run bin/fetch-apps)"
+    elif [[ -n $head ]] && is_full_sha "$ref" && [[ $head != "$ref" ]]; then
+      die "$a: checkout is at $head, release pins $ref (run bin/fetch-apps)"
     fi
     is_full_sha "$ref" || UNPINNED=1
     export "${U}_DIR=$dir" "${U}_TAG=$tag"
