@@ -71,10 +71,11 @@ jobs:
         run: |
           {
             echo "### Sources under test"
-            echo "| app | commit |"
-            echo "|---|---|"
+            echo "| app | requested ref | commit |"
+            echo "|---|---|---|"
             for app in balance kartu garasi; do
-              echo "| $app | \`$(git -C "apps/$app" rev-parse HEAD)\` |"
+              ref_var="$(echo "$app" | tr '[:lower:]' '[:upper:]')_REF"
+              echo "| $app | ${!ref_var:-release.env} | \`$(git -C "apps/$app" rev-parse HEAD)\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Run Playwright suite against the hardened stack

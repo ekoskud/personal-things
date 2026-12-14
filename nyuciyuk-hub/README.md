@@ -100,8 +100,10 @@ to `docker compose pull`. Rollback, backups and state handling stay as they are.
 
 The Playwright suite exercises the whole stack through Caddy, with the same hardened configuration as
 production (read-only root filesystems, dropped capabilities, internal app network): hub, PWA manifest
-and service worker, redirects, PIN setup/lock/unlock and a create flow per app, cross-app session
-isolation, and full-page screenshots (desktop and mobile, light and dark, the hub also in Indonesian).
+and service worker, redirects, PIN setup/lock/unlock and a create flow per app, the Dashboard link and
+EN/ID toggle in every app, the shared `suite-lang` choice (switching in one app translates the others,
+also in open tabs), cross-app session isolation, and full-page screenshots (desktop and mobile, light and
+dark; the hub and each app also in Indonesian).
 
 ```sh
 bin/fetch-apps                        # sources at the pinned commits

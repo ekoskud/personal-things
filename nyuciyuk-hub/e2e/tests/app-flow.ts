@@ -1,5 +1,5 @@
 import { test, expect } from './support/fixtures';
-import { type AppDriver, PIN, WRONG_PIN, hubLink, openLocked, openUnlocked } from './support/apps';
+import { type AppDriver, PIN, WRONG_PIN, hubLink, langToggle, openLocked, openUnlocked } from './support/apps';
 
 /**
  * The shared flow every app must pass. The stack starts with empty volumes, so the first test sees the
@@ -42,6 +42,16 @@ export function appFlow(app: AppDriver) {
       await expect(app.shell(page)).toBeVisible();
     });
 
+    test('lock screen has the Dashboard link and the language toggle', async ({ page }) => {
+      await openLocked(page, app);
+      await expect(hubLink(page)).toBeVisible();
+      await expect(hubLink(page)).toHaveAttribute('href', '/');
+      await expect(langToggle(page)).toBeVisible();
+      await expect(langToggle(page)).toHaveAccessibleName('Language');
+      await expect(langToggle(page)).toHaveText('EN');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    });
+
     test('wrong PIN shows an error and the right PIN still works', async ({ page, net }) => {
       net.allow(app.login.url, app.login.wrongStatus);
       await openLocked(page, app);
@@ -56,8 +66,10 @@ export function appFlow(app: AppDriver) {
       await expect(app.shell(page)).toBeVisible();
     });
 
-    test('Dashboard link goes back to the hub', async ({ page, baseURL }) => {
+    test('sidebar has the language toggle and a Dashboard link back to the hub', async ({ page, baseURL }) => {
       await openUnlocked(page, app);
+      await expect(langToggle(page)).toBeVisible();
+      await expect(langToggle(page)).toHaveText('EN');
       const link = hubLink(page);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', '/');

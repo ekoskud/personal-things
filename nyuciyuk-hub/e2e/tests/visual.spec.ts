@@ -5,7 +5,8 @@ import { APPS, PIN } from './support/apps';
 
 /*
  * Design-review artifacts, not snapshot assertions: full-page screenshots of the hub and of each app's
- * lock screen and main screen, light and dark, per viewport project. The hub also in Indonesian (hub-id-*). Saved to output/screenshots/.
+ * lock screen and main screen, light and dark, per viewport project. Also in Indonesian: the hub (hub-id-*) and
+ * each app in light (<app>-lock-id-light, <app>-main-id-light). Saved to output/screenshots/.
  */
 const SCHEMES = ['light', 'dark'] as const;
 const LANGS = ['en', 'id'] as const;
@@ -55,5 +56,16 @@ for (const app of APPS) {
       await expect(app.shell(page)).toBeVisible();
       await shot(page, info, `${app.key}-main-${scheme}`);
     }
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await resetSession(page);
+    await page.evaluate(() => localStorage.setItem('suite-lang', 'id'));
+    await page.goto(app.path);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+    await expect(page.getByRole('heading', { level: 1, name: app.headings.id.lock })).toBeVisible();
+    await shot(page, info, `${app.key}-lock-id-light`);
+    await app.enterPin(page, PIN);
+    await expect(page.getByRole('heading', { level: 1, name: app.headings.id.shell })).toBeVisible();
+    await shot(page, info, `${app.key}-main-id-light`);
   });
 }

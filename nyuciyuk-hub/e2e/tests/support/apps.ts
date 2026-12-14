@@ -30,9 +30,14 @@ export interface AppDriver {
   /** The created entity, visible after reload. */
   expectPrimary(page: Page): Promise<void>;
   primaryName: string;
+  /** Lock-screen and main-screen headings in each language (for the shared `suite-lang` tests). */
+  headings: Record<'en' | 'id', { lock: string; shell: string }>;
 }
 
 export const hubLink = (page: Page) => page.getByRole('link', { name: /dashboard/i }).first();
+
+/** The suite's EN/ID switch (`.lang-btn`); its accessible name is "Language" / "Bahasa", its text the current code. */
+export const langToggle = (page: Page) => page.getByRole('button', { name: /^(Language|Bahasa)$/ });
 
 export const balance: AppDriver = {
   key: 'balance',
@@ -54,6 +59,10 @@ export const balance: AppDriver = {
   },
   wrongPinError: (page) => page.getByText('Incorrect PIN.'),
   login: { url: /\/balance\/api\/auth\/login$/, wrongStatus: 401 },
+  headings: {
+    en: { lock: 'Welcome back', shell: 'Overview' },
+    id: { lock: 'Selamat datang kembali', shell: 'Ringkasan' },
+  },
   primaryName: 'E2E Payroll',
   async addPrimary(page) {
     await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Bank balances|Banks/ }).first().click();
@@ -94,6 +103,10 @@ export const kartu: AppDriver = {
   },
   wrongPinError: (page) => page.getByRole('alert').filter({ hasText: 'Wrong PIN' }),
   login: { url: /\/kartu\/api\/auth\/login$/, wrongStatus: 401 },
+  headings: {
+    en: { lock: 'Welcome back', shell: 'Overview' },
+    id: { lock: 'Selamat datang kembali', shell: 'Ringkasan' },
+  },
   primaryName: 'BCA Visa Everyday',
   async addPrimary(page) {
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Cards/ }).first().click();
@@ -124,23 +137,25 @@ export const garasi: AppDriver = {
   path: '/garasi/',
   createScreen: (page) => page.getByRole('heading', { level: 1, name: 'Create a PIN' }),
   lockScreen: (page) => page.getByRole('heading', { level: 1, name: 'Garasi is locked' }),
-  shell: (page) => page.getByRole('heading', { level: 1, name: /^\d+ vehicles?$/ }),
+  shell: (page) => page.getByRole('heading', { level: 1, name: 'Overview' }),
   async createPin(page, pin) {
-    // On-screen keypad; a document-level key listener also accepts typed digits.
-    await page.keyboard.type(pin);
-    await expect(page.getByRole('heading', { level: 1, name: 'Confirm your PIN' })).toBeVisible();
-    await page.keyboard.type(pin);
+    await page.getByLabel('New PIN', { exact: true }).fill(pin);
+    await page.getByLabel('Confirm PIN', { exact: true }).fill(pin);
+    await page.getByRole('button', { name: 'Save PIN' }).click();
   },
   async enterPin(page, pin) {
-    // After a wrong PIN the pad shakes and clears itself ~400 ms later; digits typed before that are lost.
-    await expect(page.getByLabel(`0 of ${pin.length} digits entered`)).toBeAttached();
-    await page.keyboard.type(pin);
+    // Submits on the sixth digit. The field is disabled while a login request is in flight; fill() waits for it.
+    await page.getByLabel('PIN', { exact: true }).fill(pin);
   },
   async lock(page) {
     await page.getByRole('button', { name: 'Lock Garasi' }).click();
   },
   wrongPinError: (page) => page.getByText(/^Wrong PIN\./),
   login: { url: /\/garasi\/api\/auth\/login$/, wrongStatus: 401 },
+  headings: {
+    en: { lock: 'Garasi is locked', shell: 'Overview' },
+    id: { lock: 'Garasi terkunci', shell: 'Ringkasan' },
+  },
   primaryName: 'Honda Civic',
   async addPrimary(page) {
     await page.getByRole('button', { name: 'Add vehicle' }).first().click();
