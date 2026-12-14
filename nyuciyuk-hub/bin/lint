@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Static checks, the same ones CI runs.
+#
+# Usage: bin/lint
+#
+# ShellCheck on every script, release.env sanity, `docker compose config` for every environment
+# (and the e2e override), `caddy validate` with the pinned Caddy image, JSON validity of the PWA
+# manifest, `node --check` of the hub's JavaScript. Checks whose tool is missing are skipped with
+# a warning, unless LINT_STRICT=1 (CI) makes that an error.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+cd "$HUB_DIR"
+
+errors=0
+fail() {
+  log "FAIL: $*"
+  errors=$((errors + 1))
+}
+# check <label> <command...>
+check() {
+  local label=$1
+  shift
+  local out
+  if out=$("$@" 2>&1); then
+    log "ok: $label"
+  else
+    printf '%s\n' "$out" >&2
+    fail "$label"
+  fi
+}
+missing() {
+  if [[ ${LINT_STRICT:-0} == 1 ]]; then fail "$1 not installed"; else warn "$1 not installed; skipping $2"; fi
+}
+
+# Scripts
+scripts=(bin/lib/common.sh e2e/run.sh)
+for f in bin/*; do [[ -f $f ]] && scripts+=("$f"); done
+if command -v shellcheck >/dev/null 2>&1; then
+  check "shellcheck (${#scripts[@]} files)" shellcheck -x -P SCRIPTDIR -P "$HUB_DIR" "${scripts[@]}"
+else
+  missing shellcheck "shell checks"
+fi
+
+# Release manifest (in a subshell: validate_release exits on error)
+check release.env bash -c "source '$HUB_DIR/bin/lib/common.sh' && validate_release"
+
+# Compose: every environment, with placeholder values for required variables.
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  export BIND_ADDR=127.0.0.1 ALLOWED_HOSTS=localhost PLAYWRIGHT_VERSION=0.0.0
+  for envfile in env/*.yml; do
+    check "compose config ($envfile)" docker compose -p lint --project-directory . -f compose.yml -f "$envfile" config -q
+  done
+  check "compose config (e2e)" docker compose -p lint --project-directory . -f compose.yml -f e2e/compose.e2e.yml --profile e2e config -q
+
+  if ! docker info >/dev/null 2>&1; then
+    missing "a reachable Docker daemon" "caddy validate"
+  else
+    caddy_image=$(sed -n 's/^FROM[[:space:]]\{1,\}\(caddy[^[:space:]]*\).*/\1/p' Dockerfile | head -n1)
+    [[ $caddy_image == *@sha256:* ]] || fail "Dockerfile: Caddy base image is not pinned by digest"
+    check "caddy validate ($caddy_image)" docker run --rm --network none \
+      -v "$HUB_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" "$caddy_image" \
+      caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  fi
+else
+  missing docker "compose and Caddyfile validation"
+fi
+
+# Hub assets
+if command -v node >/dev/null 2>&1; then
+  check "manifest.webmanifest is valid JSON" \
+    node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' public/manifest.webmanifest
+  for f in public/*.js; do check "node --check $f" node --check "$f"; done
+elif command -v python3 >/dev/null 2>&1; then
+  check "manifest.webmanifest is valid JSON" python3 -m json.tool public/manifest.webmanifest
+  missing node "JavaScript syntax checks"
+else
+  missing node "manifest and JavaScript checks"
+fi
+
+((errors == 0)) || die "$errors check(s) failed"
+log "all checks passed"

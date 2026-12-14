@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Consistent, compressed SQLite backups of every app (or the named ones), then retention pruning.
+#
+# Usage: bin/backup <env> [--reason <word>] [--no-prune] [app ...]
+#
+# Files: ${BACKUP_DIR:-~/backups/nyuciyuk}/<project>/<app>/<app>-<YYYYmmddTHHMMSSZ>-<reason>.db.gz
+#   reason: daily (timer), predeploy, prerestore, manual (default)
+# Safe while the apps run (see SNAPSHOT_JS in bin/lib/common.sh): the live database is only read.
+#
+# Retention (per app, by the UTC timestamp in the file name):
+#   everything from the last BACKUP_KEEP_RECENT_HOURS (48), plus the newest backup of each of the
+#   last BACKUP_KEEP_DAILY (14) days, plus the newest of each of the last BACKUP_KEEP_WEEKLY (8)
+#   ISO weeks. Everything else is deleted.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+env_name=${1:-}
+shift || true
+load_env "$env_name"
+
+reason=manual
+prune=1
+targets=()
+while (($#)); do
+  case $1 in
+    --reason)
+      reason=${2:-}
+      shift 2
+      ;;
+    --no-prune)
+      prune=0
+      shift
+      ;;
+    -h | --help)
+      sed -n '2,15p' "$0"
+      exit 0
+      ;;
+    *)
+      is_app "$1" || die "unknown app: $1"
+      targets+=("$1")
+      shift
+      ;;
+  esac
+done
+[[ $reason =~ ^[a-z][a-z0-9]*$ ]] || die "--reason must be a lowercase word"
+((${#targets[@]})) || targets=("${APPS[@]}")
+
+require_cmd docker gzip
+# Image tags are only needed to find an image when an app container does not exist.
+if [[ -f $STATE_DIR/current.env ]]; then use_state "$STATE_DIR/current.env"; fi
+
+# prune <dir> <app>
+prune_backups() {
+  local dir=$1 app=$2 f base stamp day week epoch now age_h
+  local -A seen_day=() seen_week=()
+  local days=0 weeks=0 keep removed=0
+  now=$(date -u +%s)
+  while IFS= read -r f; do
+    base=$(basename "$f")
+    stamp=${base#"$app"-}
+    stamp=${stamp:0:16} # YYYYmmddTHHMMSSZ
+    if [[ ! $stamp =~ ^([0-9]{8})T([0-9]{2})([0-9]{2})([0-9]{2})Z$ ]]; then
+      warn "skipping unrecognised file name: $f"
+      continue
+    fi
+    day=${BASH_REMATCH[1]}
+    epoch=$(date -u -d "${day:0:4}-${day:4:2}-${day:6:2} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]}" +%s)
+    week=$(date -u -d "${day:0:4}-${day:4:2}-${day:6:2}" +%G-W%V)
+    age_h=$(((now - epoch) / 3600))
+    keep=0
+    ((age_h < ${BACKUP_KEEP_RECENT_HOURS:-48})) && keep=1
+    if [[ -z ${seen_day[$day]:-} ]] && ((days < ${BACKUP_KEEP_DAILY:-14})); then
+      seen_day[$day]=1
+      days=$((days + 1))
+      keep=1
+    fi
+    if [[ -z ${seen_week[$week]:-} ]] && ((weeks < ${BACKUP_KEEP_WEEKLY:-8})); then
+      seen_week[$week]=1
+      weeks=$((weeks + 1))
+      keep=1
+    fi
+    if ((keep == 0)); then
+      rm -f -- "$f"
+      removed=$((removed + 1))
+    fi
+  done < <(find "$dir" -maxdepth 1 -type f -name "$app-*.db.gz" | LC_ALL=C sort -r)
+  ((removed == 0)) || log "$app: retention removed $removed old backup(s)"
+}
+
+acquire_lock
+failed=0
+for app in "${targets[@]}"; do
+  if ! docker volume inspect "$(app_volume "$app")" >/dev/null 2>&1; then
+    log "$app: no volume $(app_volume "$app") yet; nothing to back up"
+    continue
+  fi
+  if file=$(backup_app "$app" "$reason"); then
+    log "$app: backup written: $file ($(du -h "$file" | cut -f1))"
+    ((prune == 0)) || prune_backups "$BACKUP_ROOT/$app" "$app"
+  else
+    log "$app: BACKUP FAILED"
+    failed=$((failed + 1))
+  fi
+done
+if ((failed)); then
+  history_log "backup reason=$reason FAILED for $failed app(s)"
+  die "$failed backup(s) failed"
+fi
+history_log "backup reason=$reason ok (${targets[*]})"

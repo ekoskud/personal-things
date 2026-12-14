@@ -1,0 +1,12 @@
+# Runs nyuciyuk-backup@<env>.service every day at 02:30 server time (plus up to 10 min jitter).
+# Persistent=true catches up on a run missed while the machine was off.
+[Unit]
+Description=Daily NyuciYuk backup (%i)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

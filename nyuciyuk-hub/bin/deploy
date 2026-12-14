@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Deploy the release pinned in release.env to an environment.
+#
+# Usage: bin/deploy <env>
+#
+# 1. preflight: docker/compose, free disk, release.env sanity, compose config
+# 2. bin/fetch-apps (skip with SKIP_FETCH=1), resolve image tags
+#    (prod refuses unpinned or locally modified sources unless ALLOW_UNPINNED=1)
+# 3. bin/backup --reason predeploy (always; a failed backup aborts the deploy)
+# 4. build images nyuciyuk/<app>:<sha12> and nyuciyuk/hub:<content hash>
+# 5. docker compose up -d --wait, then smoke checks through Caddy
+# 6. success: record the release in $STATE_DIR/current.env (the old one becomes previous.env)
+#    failure after step 5 started: roll back to the recorded current release and exit non-zero
+#
+# Rolling back images does not roll back data: if a release migrated a database, restore the
+# predeploy backup (bin/restore) as well. See docs/RUNBOOK.md.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+load_env "${1:-}"
+require_cmd docker git curl gzip df
+acquire_lock
+
+# --- 1. preflight -------------------------------------------------------------------------
+log "preflight: environment=$ENV_NAME project=$PROJECT"
+docker info >/dev/null 2>&1 || die "cannot talk to the Docker daemon"
+docker compose version >/dev/null 2>&1 || die "Docker Compose v2 plugin is missing"
+validate_release
+
+min_free_kb=$((${MIN_FREE_GB:-3} * 1024 * 1024))
+docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
+mkdir -p "$BACKUP_ROOT"
+for path in "$docker_root" "$HUB_DIR" "$BACKUP_ROOT"; do
+  [[ -e $path ]] || continue
+  free_kb=$(df -Pk "$path" | awk 'NR==2 {print $4}')
+  if ((free_kb < min_free_kb)); then
+    die "only $((free_kb / 1024)) MB free on the filesystem of $path (need ${MIN_FREE_GB:-3} GB; run docker image prune / clean backups)"
+  fi
+done
+
+# --- 2. sources and tags -------------------------------------------------------------------
+if [[ ${SKIP_FETCH:-0} != 1 ]]; then
+  "$HUB_DIR/bin/fetch-apps"
+fi
+resolve_tags
+if ((UNPINNED)) && [[ $ENV_NAME == prod && ${ALLOW_UNPINNED:-0} != 1 ]]; then
+  die "prod only deploys the exact pinned release (see warnings above); set ALLOW_UNPINNED=1 to override"
+fi
+dc config -q || die "compose configuration is invalid"
+release="suite=$SUITE_VERSION hub=$HUB_TAG balance=$BALANCE_TAG kartu=$KARTU_TAG garasi=$GARASI_TAG"
+log "release: $release$( ((UNPINNED)) && echo ' (UNPINNED)')"
+
+current="$STATE_DIR/current.env"
+if [[ -f $current ]]; then
+  log "currently deployed: suite $(state_get "$current" SUITE_VERSION) (deployed $(state_get "$current" DEPLOYED_AT))"
+else
+  log "no release recorded for $PROJECT yet (first deploy with this tooling): automatic rollback is unavailable"
+fi
+
+# --- 3. backup -----------------------------------------------------------------------------
+log "backup before deploy"
+"$HUB_DIR/bin/backup" "$ENV_NAME" --reason predeploy || die "backup failed; nothing was changed"
+
+# --- 4. build ------------------------------------------------------------------------------
+log "building images"
+dc build caddy balance kartu garasi || die "build failed; nothing was changed"
+
+# --- 5. start and verify -------------------------------------------------------------------
+rollback_now() {
+  local why=$1 logfile
+  logfile="$STATE_DIR/failed-$(date -u +%Y%m%dT%H%M%SZ).log"
+  dc ps -a >"$logfile" 2>&1 || true
+  dc logs --no-color --tail 200 >>"$logfile" 2>&1 || true
+  log "deploy failed ($why); container state and logs saved to $logfile"
+  history_log "deploy FAILED ($why): $release"
+  if [[ ! -f $current ]]; then
+    die "no previous release recorded; the stack is left as it is. Roll back manually (docs/RUNBOOK.md)"
+  fi
+  log "rolling back to suite $(state_get "$current" SUITE_VERSION)"
+  use_state "$current"
+  if ! images_present; then
+    die "rollback impossible: images of the recorded release are missing"
+  fi
+  if dc up -d --no-build --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-180}" --remove-orphans && smoke_check; then
+    history_log "auto-rollback ok: suite=$SUITE_VERSION hub=$HUB_TAG balance=$BALANCE_TAG kartu=$KARTU_TAG garasi=$GARASI_TAG"
+    die "deploy failed; rolled back to the previous release (suite $SUITE_VERSION)"
+  fi
+  history_log "auto-rollback FAILED"
+  die "deploy failed AND the rollback did not pass its checks; follow the incident checklist in docs/RUNBOOK.md"
+}
+
+log "starting containers"
+if ! dc up -d --no-build --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-180}" --remove-orphans; then
+  rollback_now "containers did not become healthy"
+fi
+if ! smoke_check; then
+  rollback_now "smoke checks failed"
+fi
+
+# --- 6. record -----------------------------------------------------------------------------
+if [[ -f $current ]] && ! cmp -s <(grep -E '^(HUB|BALANCE|KARTU|GARASI)_TAG=' "$current") \
+  <(printf 'HUB_TAG=%s\nBALANCE_TAG=%s\nKARTU_TAG=%s\nGARASI_TAG=%s\n' "$HUB_TAG" "$BALANCE_TAG" "$KARTU_TAG" "$GARASI_TAG"); then
+  cp "$current" "$STATE_DIR/previous.env"
+fi
+write_state "$current"
+history_log "deploy ok: $release"
+
+# Keep the images of the current and previous release plus a few more per app; delete the rest.
+prune_images() {
+  local repo keep=${KEEP_IMAGES:-3} tag n keep_tags
+  keep_tags=$(cat "$STATE_DIR"/current.env "$STATE_DIR"/previous.env 2>/dev/null | sed -n 's/^[A-Z]*_TAG=//p')
+  for repo in hub balance kartu garasi; do
+    n=0
+    while IFS= read -r tag; do
+      n=$((n + 1))
+      ((n <= keep)) && continue
+      [[ $tag == *-e2e ]] && continue
+      grep -qxF -- "$tag" <<<"$keep_tags" && continue
+      docker image rm "nyuciyuk/$repo:$tag" >/dev/null 2>&1 && log "removed old image nyuciyuk/$repo:$tag"
+    done < <(docker image ls "nyuciyuk/$repo" --format '{{.Tag}}')
+  done
+}
+prune_images || true
+
+log "deployed suite $SUITE_VERSION to $ENV_NAME ($PROJECT)"

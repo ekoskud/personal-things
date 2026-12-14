@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Show what is deployed and whether it is healthy.
+#
+# Usage: bin/status <env>
+#
+# Prints the recorded current/previous releases, containers (image, state, health), smoke-check
+# result through Caddy, free disk space and the newest backup of each app.
+# Exit code: 0 when every smoke check passes, 1 otherwise.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+load_env "${1:-}"
+require_cmd docker curl
+
+section() { printf '\n== %s\n' "$*"; }
+
+section "Environment"
+printf 'env=%s project=%s url=%s host=%s\n' "$ENV_NAME" "$PROJECT" "$SMOKE_URL" "$SMOKE_HOST"
+printf 'release.env: suite %s (balance %s, kartu %s, garasi %s)\n' \
+  "$SUITE_VERSION" "${BALANCE_REF:0:12}" "${KARTU_REF:0:12}" "${GARASI_REF:0:12}"
+
+section "Recorded releases ($STATE_DIR)"
+for f in current previous; do
+  if [[ -f $STATE_DIR/$f.env ]]; then
+    printf '%-9s suite %s  hub %s  balance %s  kartu %s  garasi %s  (deployed %s, repo %s)\n' "$f:" \
+      "$(state_get "$STATE_DIR/$f.env" SUITE_VERSION)" "$(state_get "$STATE_DIR/$f.env" HUB_TAG)" \
+      "$(state_get "$STATE_DIR/$f.env" BALANCE_TAG)" "$(state_get "$STATE_DIR/$f.env" KARTU_TAG)" \
+      "$(state_get "$STATE_DIR/$f.env" GARASI_TAG)" "$(state_get "$STATE_DIR/$f.env" DEPLOYED_AT)" \
+      "$(state_get "$STATE_DIR/$f.env" REPO_COMMIT | cut -c1-12)"
+  else
+    printf '%-9s (none)\n' "$f:"
+  fi
+done
+if [[ -f $STATE_DIR/history.log ]]; then
+  echo "last events:"
+  tail -n 5 "$STATE_DIR/history.log" | sed 's/^/  /'
+fi
+
+section "Containers"
+printf '%-8s %-34s %s\n' SERVICE IMAGE STATE
+for id in $(docker ps -a -q --filter "label=com.docker.compose.project=$PROJECT"); do
+  docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{.Config.Image}} {{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$id" |
+    awk '{ printf "%-8s %-34s %s\n", $1, $2, $3 }'
+done
+
+section "Smoke checks"
+ok=0
+SMOKE_ATTEMPTS=1 smoke_check || ok=1
+
+section "Disk"
+docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
+df -h "$HUB_DIR" ${docker_root:+"$docker_root"} ${BACKUP_ROOT:+"$(dirname "$BACKUP_ROOT")"} 2>/dev/null | awk '!seen[$0]++'
+
+section "Backups ($BACKUP_ROOT)"
+for app in "${APPS[@]}"; do
+  f=$(latest_backup "$app")
+  if [[ -n $f ]]; then
+    count=$(find "$BACKUP_ROOT/$app" -maxdepth 1 -name "$app-*.db.gz" | wc -l | tr -d ' ')
+    printf '%-8s %s (%s, %s file(s))\n' "$app" "$(basename "$f")" "$(du -h "$f" | cut -f1)" "$count"
+  else
+    printf '%-8s NO BACKUP\n' "$app"
+  fi
+done
+exit "$ok"

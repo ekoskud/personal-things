@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Roll an environment back to the previously recorded release (images only).
+#
+# Usage: bin/rollback <env>
+#
+# Uses $STATE_DIR/previous.env (written by bin/deploy). The images of that release must still
+# exist locally (bin/deploy keeps them). Takes a backup first, restarts the stack on the old
+# images, runs the smoke checks, then swaps current.env and previous.env, so running it twice
+# returns to where you started.
+#
+# Data is not rolled back. If the release being abandoned migrated a database, also restore the
+# predeploy backup taken before it (bin/restore); see docs/RUNBOOK.md.
+# The compose files in this checkout are used as they are; if they changed between the two
+# releases, check out the previous REPO_COMMIT recorded in previous.env first.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+load_env "${1:-}"
+require_cmd docker curl gzip
+acquire_lock
+
+current="$STATE_DIR/current.env"
+previous="$STATE_DIR/previous.env"
+[[ -f $previous ]] || die "no previous release recorded in $STATE_DIR; nothing to roll back to"
+
+use_state "$previous"
+target="suite=$SUITE_VERSION hub=$HUB_TAG balance=$BALANCE_TAG kartu=$KARTU_TAG garasi=$GARASI_TAG"
+log "rolling back $PROJECT to: $target (deployed $(state_get "$previous" DEPLOYED_AT), repo $(state_get "$previous" REPO_COMMIT))"
+images_present || die "images of the previous release are missing; redeploy it instead (check out its REPO_COMMIT, bin/deploy)"
+
+log "backup before rollback"
+"$HUB_DIR/bin/backup" "$ENV_NAME" --reason prerollback || die "backup failed; nothing was changed"
+
+dc up -d --no-build --wait --wait-timeout "${DEPLOY_WAIT_TIMEOUT:-180}" --remove-orphans ||
+  die "containers did not become healthy after rollback; inspect with bin/status $ENV_NAME"
+smoke_check || die "smoke checks failed after rollback; inspect with bin/status $ENV_NAME"
+
+tmp="$STATE_DIR/.swap.env"
+cp "$previous" "$tmp"
+if [[ -f $current ]]; then cp "$current" "$previous"; fi
+mv "$tmp" "$current"
+history_log "rollback ok: $target"
+log "rolled back to suite $SUITE_VERSION (run bin/rollback again to undo)"

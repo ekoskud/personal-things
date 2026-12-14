@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# docker compose for an environment, with the right project, files and image tags.
+#
+# Usage: bin/dc <env> <compose args...>
+#   bin/dc prod ps
+#   bin/dc prod logs -f --tail 100 balance
+#   bin/dc prod exec -it balance node reset-pin.js
+#
+# Image tags come from the recorded current release ($STATE_DIR/current.env), so commands like
+# `up` never switch versions by accident. Use bin/deploy / bin/rollback to change versions.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+load_env "${1:-}"
+shift
+if [[ -f $STATE_DIR/current.env ]]; then
+  use_state "$STATE_DIR/current.env"
+else
+  warn "no recorded release for $PROJECT; image tags default to 'dev'"
+fi
+exec docker compose "${COMPOSE_ARGS[@]}" "$@"

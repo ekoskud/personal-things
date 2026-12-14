@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Restore one app's database from a backup file.
+#
+# Usage: bin/restore <env> <app> <file> [--yes]
+#   <file>: a .db.gz written by bin/backup, or a plain SQLite .db (e.g. from the app's own
+#           /data/backups or its "download backup" button).
+#
+# Steps: validate the file -> confirm (type the app name, or --yes / ASSUME_YES=1) -> automatic
+# pre-restore backup of the current database -> stop the app -> validate (integrity_check, app
+# marker table) and swap the database in atomically -> start the app and wait until healthy.
+# If the swap fails, the old database is left untouched and the app is started again.
+set -euo pipefail
+# shellcheck source=bin/lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+env_name=${1:-}
+app=${2:-}
+file=${3:-}
+assume_yes=${ASSUME_YES:-0}
+[[ ${4:-} == --yes ]] && assume_yes=1
+[[ -n $env_name && -n $app && -n $file ]] || die "usage: $SCRIPT_NAME <env> <app> <file> [--yes]"
+load_env "$env_name"
+is_app "$app" || die "unknown app: $app (apps: ${APPS[*]})"
+[[ -f $file ]] || die "file not found: $file"
+require_cmd docker gzip
+
+reader=(cat -- "$file")
+if [[ $file == *.gz ]]; then
+  gzip -t "$file" || die "$file is not a valid gzip file"
+  reader=(gzip -dc -- "$file")
+fi
+[[ $("${reader[@]}" | head -c 15) == "SQLite format 3" ]] || die "$file is not an SQLite database"
+
+if [[ -f $STATE_DIR/current.env ]]; then use_state "$STATE_DIR/current.env"; fi
+docker volume inspect "$(app_volume "$app")" >/dev/null 2>&1 ||
+  die "volume $(app_volume "$app") does not exist (is $PROJECT deployed on this host?)"
+
+log "about to REPLACE the $app database of project $PROJECT with $file"
+if [[ $assume_yes != 1 ]]; then
+  [[ -t 0 ]] || die "not a terminal: pass --yes to confirm"
+  read -r -p "Type the app name ($app) to continue: " answer
+  [[ $answer == "$app" ]] || die "cancelled; nothing was changed"
+fi
+
+acquire_lock
+
+log "$app: pre-restore backup"
+pre=$(backup_app "$app" prerestore) || die "pre-restore backup failed; nothing was changed"
+log "$app: current database saved to $pre"
+
+image=$(app_image "$app")
+was_running=0
+service_running "$app" && was_running=1
+log "$app: stopping"
+dc stop "$app" >/dev/null
+
+status=0
+# Same image (and so the same user and Node) as the app container, with only its volume attached.
+"${reader[@]}" | docker run --rm -i --network none --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges:true \
+  -v "$(app_volume "$app"):/data" --entrypoint node "$image" --no-warnings \
+  -e "$RESTORE_JS" "$(app_db_file "$app")" "$(app_marker_table "$app")" || status=$?
+
+if ((was_running)) || ((status == 0)); then
+  log "$app: starting"
+  dc start "$app" >/dev/null
+  wait_healthy "$app" 120 || die "$app did not become healthy after restore; previous database: $pre"
+fi
+if ((status != 0)); then
+  history_log "restore $app from $file FAILED (database unchanged)"
+  die "restore failed; the database was not changed"
+fi
+history_log "restore $app from $file ok (previous database: $pre)"
+log "$app: restored from $file (previous database saved as $pre)"
