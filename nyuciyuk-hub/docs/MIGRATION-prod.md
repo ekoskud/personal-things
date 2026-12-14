@@ -24,12 +24,9 @@ migrate again).
 
 ## Before you start
 
-- **App versions.** Release 1.0.0 pins the current `main` of each app. If prod currently runs code from
-  the feature branches (`feat/ui-sync` for balance/kartu, `feat/ledger-suite-ui` for garasi), the
-  migration switches the UI back to `main` until those branches are merged and pinned. The database
-  schemas of `main` and those branches are identical, so data is safe either way. To keep the new UI,
-  merge and push those branches first, put the merge commits in `release.env` and release (see
-  `RELEASING.md`) before migrating. Step 1 shows what runs now.
+- **App versions.** Release 1.0.0 pins the merged Ledger Suite UI, Garasi redesign and EN/ID i18n
+  commits of each app. The database schemas are unchanged from the previously deployed code, so data
+  is carried over as is. Step 1 shows what runs now.
 - Have a terminal on oracle-server and a browser with the app PINs at hand.
 - Pick a quiet time; announce a short interruption if anyone else uses the apps.
 

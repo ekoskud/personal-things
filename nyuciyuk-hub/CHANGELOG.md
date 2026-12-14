@@ -6,11 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Planned
-- Pin the Ledger Suite UI sync of Balance Sheet and Kartu Kredit Tracker (`feat/ui-sync`) and the Garasi
-  redesign (`feat/ledger-suite-ui`), including their English/Indonesian translations, once those
-  branches are merged in the app repositories (`release.env` TODO).
-
 ## [1.0.0] - 2026-12-14
 
 First versioned release of the suite at https://my.nyuciyuk.id.
@@ -41,9 +36,9 @@ First versioned release of the suite at https://my.nyuciyuk.id.
 ### Apps in this release
 | App | Commit | Notes |
 |---|---|---|
-| Balance Sheet | `200c2f95fdc2` (main) | path-prefix support, hub link. Ledger Suite UI sync and EN/ID i18n are on `feat/ui-sync`, not yet merged |
-| Kartu Kredit Tracker | `e7df617df2ba` (main) | path-prefix support, hub link. Ledger Suite UI sync and EN/ID i18n are on `feat/ui-sync`, not yet merged |
-| Garasi | `a867182be4a7` (main) | path-prefix support, Docker image. Garasi redesign (Ledger Suite) and EN/ID i18n are on `feat/ledger-suite-ui`, not yet merged |
+| Balance Sheet | `94ee5003700e` | path-prefix support, hub link, Ledger Suite UI sync, EN/ID i18n, CI |
+| Kartu Kredit Tracker | `49d4e07c2a86` | path-prefix support, hub link, Ledger Suite UI sync, EN/ID i18n, web manifest, CI |
+| Garasi | `2ea69f8848cd` | path-prefix support, Docker image, Ledger Suite redesign, PIN text input instead of keypad, EN/ID i18n, CI |
 
 [Unreleased]: https://github.com/ekoskud/personal-things/compare/nyuciyuk-hub/v1.0.0...HEAD
 [1.0.0]: https://github.com/ekoskud/personal-things/releases/tag/nyuciyuk-hub/v1.0.0
