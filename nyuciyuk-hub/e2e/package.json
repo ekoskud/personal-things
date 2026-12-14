@@ -8,6 +8,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
-    "@types/node": "22.15.3"
+    "@types/node": "26.6.12"
   }
 }
