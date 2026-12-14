@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const ASSET_CACHE = `hub-assets-${VERSION}`;
 const KEEP = [SHELL_CACHE, ASSET_CACHE];
@@ -66,7 +66,8 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request, cacheKey, fallbackKey) {
   const cache = await caches.open(SHELL_CACHE);
   try {
-    const response = await fetch(request);
+    // cache: 'no-cache' revalidates with the server, so a CDN-imposed browser TTL cannot serve stale files.
+    const response = await fetch(request.mode === 'navigate' ? request : new Request(request, { cache: 'no-cache' }));
     if (cacheKey && response.ok && !response.redirected && response.type === 'basic') cache.put(cacheKey, response.clone());
     return response;
   } catch (err) {

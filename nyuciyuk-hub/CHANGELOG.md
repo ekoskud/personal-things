@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-14
+
+### Fixed
+- Updates now show up right after a deploy instead of up to 4 hours later. Cloudflare's browser
+  cache TTL overrides our `no-cache` on `.js`/`.css`, so the hub, Balance and Kartu now reference
+  their CSS/JS with a content-hash query (`?v=<hash>`) that changes whenever a file changes.
+  The hub stamps its shell at image build time; its service worker also revalidates shell files
+  with `cache: 'no-cache'`. Service worker cache bumped to v6. (Garasi's Vite assets were already
+  content-hashed.)
+
 ## [1.1.0] - 2026-12-14
 
 ### Changed
