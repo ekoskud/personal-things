@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+### Changed
+- Garasi: on phones (below 900px) expenses are a list grouped by month instead of a table that scrolls sideways, with
+  vehicle chips, a filter sheet (sort, category, year, CSV) and a detail sheet. The overview and vehicle pages are more
+  compact.
+- Balance: on phones each list shows its total with a split bar and one card per group, text is no longer cut off, and
+  the overview is much shorter.
+- The desktop layout of both apps is unchanged. No database changes.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added
