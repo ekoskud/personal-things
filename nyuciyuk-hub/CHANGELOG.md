@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
+### Added
+- Garasi: an optional purchase price per vehicle, shown on the vehicle page and in the PDF and included in backups.
+  It is not counted in expense totals. Older backup files still restore. The database change only adds a column, so a
+  rollback keeps working.
+
+### Changed
+- Kartu: on phones (below 900px) Transactions, Statements and Cards are lists instead of tables that scroll sideways.
+  Transactions get card chips, a filter sheet, a detail sheet and a selection mode for labels and PDF. The desktop
+  layout is unchanged.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added
