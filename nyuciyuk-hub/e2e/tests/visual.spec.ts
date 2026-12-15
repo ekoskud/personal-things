@@ -22,7 +22,7 @@ async function shot(page: Page, info: TestInfo, name: string) {
 }
 
 async function resetSession(page: Page) {
-  // Fresh "device" for the next colour scheme: no cookies, no stored theme, no garasi session token.
+  // Fresh "device": no cookies, no stored theme, no garasi session token.
   // Done from the static hub page so no app is running (and polling its API) while its session disappears.
   await page.goto('/');
   await page.context().clearCookies();
@@ -44,36 +44,42 @@ test('hub', async ({ page }, info) => {
   }
 });
 
+// English in both colour schemes, Indonesian in light. English keeps the original file names.
+const VARIANTS = [
+  { lang: 'en', scheme: 'light', suffix: 'light' },
+  { lang: 'en', scheme: 'dark', suffix: 'dark' },
+  { lang: 'id', scheme: 'light', suffix: 'id-light' },
+] as const;
+
 for (const app of APPS) {
   test(app.name, async ({ page }, info) => {
-    for (const scheme of SCHEMES) {
-      await page.emulateMedia({ colorScheme: scheme });
-      await resetSession(page);
+    const open = async (v: (typeof VARIANTS)[number]) => {
+      await page.emulateMedia({ colorScheme: v.scheme });
+      await page.goto('/');
+      await page.evaluate((l) => localStorage.setItem('suite-lang', l), v.lang);
       await page.goto(app.path);
-      await expect(app.lockScreen(page)).toBeVisible();
-      await shot(page, info, `${app.key}-lock-${scheme}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', v.lang);
+    };
 
-      await app.enterPin(page, PIN);
-      await expect(app.shell(page)).toBeVisible();
-      await shot(page, info, `${app.key}-main-${scheme}`);
-
-      await app.openSettings(page);
-      await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-      await shot(page, info, `${app.key}-settings-${scheme}`);
+    await resetSession(page);
+    for (const v of VARIANTS) {
+      await open(v);
+      await expect(page.getByRole('heading', { level: 1, name: app.headings[v.lang].lock })).toBeVisible();
+      await shot(page, info, `${app.key}-lock-${v.suffix}`);
     }
 
-    await page.emulateMedia({ colorScheme: 'light' });
-    await resetSession(page);
-    await page.evaluate(() => localStorage.setItem('suite-lang', 'id'));
-    await page.goto(app.path);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.getByRole('heading', { level: 1, name: app.headings.id.lock })).toBeVisible();
-    await shot(page, info, `${app.key}-lock-id-light`);
+    // One sign-in for all variants: Balance allows 20 sign-ins per address in 15 minutes, shared by the whole run.
     await app.enterPin(page, PIN);
-    await expect(page.getByRole('heading', { level: 1, name: app.headings.id.shell })).toBeVisible();
-    await shot(page, info, `${app.key}-main-id-light`);
-    await app.openSettings(page);
-    await expect(settingsHeading(page)).toHaveText('Pengaturan');
-    await shot(page, info, `${app.key}-settings-id-light`);
+    for (const v of VARIANTS) {
+      await expect(app.lockScreen(page)).toBeHidden();
+      await expect(page.getByRole('heading', { level: 1, name: /^(Overview|Ringkasan)$/ })).toBeVisible();
+      await open(v);
+      await expect(page.getByRole('heading', { level: 1, name: app.headings[v.lang].shell })).toBeVisible();
+      await shot(page, info, `${app.key}-main-${v.suffix}`);
+      await app.openSettings(page);
+      await expect(settingsHeading(page)).toHaveText(v.lang === 'id' ? 'Pengaturan' : 'Settings');
+      await shot(page, info, `${app.key}-settings-${v.suffix}`);
+      await page.goto(app.path);
+    }
   });
 }

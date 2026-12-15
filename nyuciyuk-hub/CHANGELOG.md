@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Added
+- Kartu: shared credit limits. Cards that use one bank limit can be grouped; they show the same remaining limit, and
+  totals count that limit once. Set up on the Cards page ("Share a limit") or per card. Included in backups; older
+  backup files still restore. The database change only adds a table and a column, so a rollback keeps working (the
+  previous release ignores groups and shows each card's own limit).
+- Kartu and Garasi: an eye button and a Settings switch that hide every amount, as in Balance.
+
+### Changed
+- "Hide amounts" is suite-wide: stored in `localStorage["suite-hide"]`, shared by the apps like `suite-theme` and
+  followed live in open tabs. Balance's old `bs.hide` value is migrated once. Exports and backups keep real amounts.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added

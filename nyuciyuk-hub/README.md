@@ -102,8 +102,8 @@ to `docker compose pull`. Rollback, backups and state handling stay as they are.
 The Playwright suite exercises the whole stack through Caddy, with the same hardened configuration as
 production (read-only root filesystems, dropped capabilities, internal app network): hub, PWA manifest
 and service worker, redirects, PIN setup/lock/unlock and a create flow per app, the Dashboard link and
-EN/ID toggle in every app, the shared `suite-lang` and `suite-theme` choices (switching in one app
-changes the others, also in open tabs), the unified Settings page (section order, Appearance theme and
+EN/ID toggle in every app, the shared `suite-lang`, `suite-theme` and `suite-hide` choices (switching in one
+app changes the others, also in open tabs), JSON backup and restore per app, Kartu's shared credit limits, the unified Settings page (section order, Appearance theme and
 language rows, Lock now), cross-app session isolation, and full-page screenshots (desktop and mobile,
 light and dark, including each app's Settings page; the hub and each app also in Indonesian).
 
