@@ -115,7 +115,7 @@ registry) is deliberate; see "Releases" in the README.
 Every service in `compose.yml`:
 
 - `read_only: true` root filesystem; writable paths are only the data volume and a small `tmpfs` at
-  `/tmp` (`noexec,nosuid,nodev`; used by the backup snapshot and garasi's backup download);
+  `/tmp` (`noexec,nosuid,nodev`; used by the backup snapshot);
 - `cap_drop: [ALL]`, `no-new-privileges`; no capability is added back. Caddy runs as `nobody` on port
   8080, so it needs no `NET_BIND_SERVICE` (the Caddy binary only carries that capability as *permitted*,
   not effective, so it executes fine with an empty bounding set). Kartu's image runs as root, but root

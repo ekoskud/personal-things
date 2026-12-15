@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- Kartu and Garasi can restore a backup from inside the app; Kartu also gets a full backup download.
+  Before, only Balance had both.
+
+### Changed
+- All three apps use one backup format: a JSON file, downloaded and restored in Settings > Data & backup
+  with the same buttons, texts and confirmation. A file is fully checked before any data is replaced, and it
+  never contains the PIN or sessions. CSV and PDF are labelled as exports that cannot be restored.
+- Balance backup files downloaded before this release can still be restored.
+
+### Removed
+- Garasi: the `.db` download (it also contained the PIN hash). Operators can still restore `.db` files with
+  `bin/restore`.
+
+### Fixed
+- Balance: backups now hold the whole trend history (they stopped at the newest 730 days), and restoring no
+  longer changes the trend, rejects lists over 5000 entries, or rejects dates from a time zone ahead.
+
 ## [1.1.1] - 2026-12-14
 
 ### Fixed

@@ -125,8 +125,13 @@ backs up the current database (`prerestore`), stops the app, validates the file 
 `integrity_check`, the app's own tables, so a garasi file cannot be restored into kartu), swaps it in
 atomically, starts the app and waits for it to be healthy. If validation fails the database is untouched.
 Accepted files: `bin/backup` output (`.db.gz`) or a plain SQLite file, e.g. one of the apps' own
-`/data/backups/*.db` (`bin/dc prod cp balance:/data/backups/<file> .`) or a download from an app's
-"backup" button (garasi). Balance's JSON export is restored from inside the app (Settings).
+`/data/backups/*.db` (`bin/dc prod cp balance:/data/backups/<file> .`), or a `.db` downloaded from Garasi
+before suite 1.2.0.
+
+The JSON files users download in an app (Settings > Data & backup) are a different thing: every app has the
+same "Download backup" / "Restore from backup" pair, and those files are restored there, not with
+`bin/restore`. They hold the user's data only, never the PIN or sessions. CSV and PDF files are one-way
+exports and cannot be restored.
 
 Sessions live in the database (balance, kartu), so after a restore the sessions of the restored copy
 apply; users may need to enter their PIN again.
