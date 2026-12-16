@@ -22,6 +22,13 @@ async function deletePlan(page: Page, name: string) {
   await plan.getByRole('button', { name: 'Confirm delete' }).click();
   await expect(plan).toHaveCount(0);
 }
+async function deleteTransaction(page: Page, name: string) {
+  await open(page, 'transactions', 'Transactions');
+  const row = page.getByRole('row').filter({ hasText: name });
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await row.locator('.btn.danger').click();
+  await expect(row).toHaveCount(0);
+}
 
 test('installments hold the credit limit until they are billed', async ({ page }) => {
   await openUnlocked(page, kartu);
@@ -54,6 +61,30 @@ test('installments hold the credit limit until they are billed', async ({ page }
     await expect(card(page)).toContainText('42.500.000'); // 50,000,000 - 625,000 balance - 6,875,000 held
   });
 
+  await test.step('a card payment marks the billed month as paid', async () => {
+    await open(page, 'installments', 'Installments');
+    const plan = page.locator('[data-inst]').filter({ hasText: 'E2E Power Cash' });
+    await expect(plan.getByText('1 unpaid', { exact: true })).toBeVisible();
+    await open(page, 'transactions', 'Transactions');
+    await page.getByRole('button', { name: 'Add transaction' }).first().click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Amount').fill('625000');
+    await sheet.getByLabel('Description').fill('E2E card payment');
+    await sheet.getByLabel('Type', { exact: true }).selectOption('Payment');
+    await sheet.getByRole('button', { name: 'Add transaction' }).click();
+    await expect(sheet).toBeHidden();
+
+    await open(page, 'installments', 'Installments');
+    await expect(plan.getByText('All billed months paid', { exact: true })).toBeVisible();
+    await plan.getByRole('button', { name: 'Months' }).click();
+    const months = page.locator('#ins-months li');
+    await expect(months).toHaveCount(12);
+    await expect(months.nth(0).locator('.pill')).toHaveText('Paid');
+    await expect(months.nth(1).locator('.pill')).toHaveText('Not billed yet');
+    await page.keyboard.press('Escape');
+    await deleteTransaction(page, 'E2E card payment');
+  });
+
   await test.step('a month that is due is posted once', async () => {
     await open(page, 'installments', 'Installments');
     await page.getByRole('button', { name: 'Add installment' }).first().click();
@@ -79,13 +110,7 @@ test('installments hold the credit limit until they are billed', async ({ page }
     await expect(card(page)).toContainText('48.875.000');
   });
 
-  await open(page, 'transactions', 'Transactions');
-  for (const name of ['E2E Power Cash', 'E2E Fridge']) {
-    const row = page.getByRole('row').filter({ hasText: name });
-    await row.getByRole('button', { name: 'Delete' }).click();
-    await row.locator('.btn.danger').click();
-    await expect(row).toHaveCount(0);
-  }
+  for (const name of ['E2E Power Cash', 'E2E Fridge']) await deleteTransaction(page, name);
   await open(page, 'cards', 'Cards');
   await expect(card(page)).toContainText('50.000.000');
 });

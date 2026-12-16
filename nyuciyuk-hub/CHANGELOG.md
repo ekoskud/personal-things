@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-16
+
+### Added
+- Kartu: every installment shows which months are paid, billed but unpaid, or not billed yet ("Months"), and the page
+  shows the total that is billed but unpaid. Payments are recorded per card, so they settle the oldest purchases first.
+  Months billed before the installment was tracked are shown as not recorded. No database changes.
+
 ## [1.6.0] - 2026-12-16
 
 ### Added
