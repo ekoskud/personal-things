@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-16
+
+### Added
+- Kartu: an Installments page. Each month is recorded as a purchase on its billing date, and the months that are not
+  billed yet count against the credit limit of the card (or of its shared limit), so the available amount matches
+  mobile banking. Installments that were recorded by hand ("Power Cash 1/12") are found and can be tracked in one tap.
+  Plans can be paid off early and are included in backups; older backup files still restore.
+- Kartu: optional `APP_TZ` setting for the day an installment is billed (default `Asia/Jakarta`).
+
+### Upgrade notes
+- The database change only adds a table and two columns, so a rollback keeps working. The previous release does not
+  post installments; months that fall due meanwhile are added after upgrading again, so do not record them by hand.
+
 ## [1.5.0] - 2026-12-15
 
 ### Changed
