@@ -8,6 +8,12 @@ RUN cd /srv/hub && for f in styles.css theme.js i18n.js app.js; do \
       h=$(sha256sum "$f" | cut -c1-10); \
       sed -i "s#\"/$f\"#\"/$f?v=$h\"#" index.html; \
     done && grep -q 'app.js?v=' index.html
+# Build id: a hash of the stamped index.html, so it changes exactly when the shell does. The page knows its own id from
+# the meta tag and compares it with /version.json to offer an update.
+RUN cd /srv/hub && b=$(sha256sum index.html | cut -c1-10) && \
+    printf '{"build":"%s"}\n' "$b" > version.json && \
+    sed -i "s#</head>#  <meta name=\"suite-build\" content=\"$b\">&#" index.html && \
+    grep -q "<meta name=\"suite-build\" content=\"$b\">" index.html
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 

@@ -1,4 +1,4 @@
-/* NyuciYuk hub: theme and language toggles, greeting, app health dots, offline note, service worker registration. */
+/* NyuciYuk hub: theme and language toggles, greeting, app health dots, offline note, update banner, service worker registration. */
 (function () {
   'use strict';
 
@@ -125,6 +125,84 @@
     sync();
   }
 
+  /*
+   * "A new version is available": an installed app resumes the page it still has in memory, so compare the build id of
+   * this page with the live one whenever the page comes back. Both are written by the Dockerfile; without the meta tag
+   * (public/ served as is) nothing runs. Same behaviour and look as in the apps (keep in sync).
+   */
+  function initUpdate() {
+    var CHECK_EVERY = 15 * 60000, MIN_GAP = 30000, TIMEOUT = 10000, SNOOZE = 30 * 60000;
+    var meta = document.querySelector('meta[name="suite-build"]');
+    var own = meta && meta.getAttribute('content');
+    if (!own || typeof fetch !== 'function') return;
+    var last = 0, busy = false, found = false, snoozedAt = 0, postponed = 0, timer;
+
+    function button(className, action) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = className;
+      b.setAttribute('data-update', action);
+      return b;
+    }
+
+    function show() {
+      var bar = document.createElement('div');
+      bar.id = 'update-banner';
+      bar.className = 'update-banner';
+      bar.setAttribute('role', 'status');
+      // The data-i18n hooks let a language switch relabel the bar.
+      var text = document.createElement('span');
+      text.setAttribute('data-i18n', 'update.text');
+      var reload = button('btn primary', 'reload');
+      reload.setAttribute('data-i18n', 'update.reload');
+      reload.addEventListener('click', function () { reload.disabled = true; location.reload(); });
+      var later = button('update-later', 'later');
+      later.setAttribute('data-i18n-aria-label', 'update.later');
+      later.setAttribute('data-i18n-title', 'update.later');
+      later.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      later.addEventListener('click', function () { snoozedAt = Date.now(); bar.remove(); });
+      bar.appendChild(text);
+      bar.appendChild(reload);
+      bar.appendChild(later);
+      i18n.translate(bar);
+      document.body.appendChild(bar);
+    }
+
+    function check() {
+      if (found || busy || postponed || document.visibilityState !== 'visible') return;
+      // Too soon: check when the gap is over instead of dropping it. A phone that wakes up often fails its first
+      // request and comes online a moment later.
+      var wait = last + MIN_GAP - Date.now();
+      if (wait > 0) { postponed = setTimeout(function () { postponed = 0; check(); }, wait); return; }
+      busy = true;
+      last = Date.now();
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var abort = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT);
+      fetch('/version.json', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { return r.status === 200 ? r.json() : null; })
+        .then(function (v) {
+          var live = v && v.build;
+          if (typeof live !== 'string' || !/^[0-9a-f]{10}$/.test(live) || live === own) return;
+          found = true;
+          clearInterval(timer);
+          show();
+        })
+        .catch(function () { /* offline or a bad answer: try again later */ })
+        .then(function () { clearTimeout(abort); busy = false; });
+    }
+
+    // The page came back: look for an update, or bring back a banner put off at least half an hour ago.
+    function onReturn() {
+      if (snoozedAt && document.visibilityState === 'visible' && Date.now() - snoozedAt >= SNOOZE) { snoozedAt = 0; show(); }
+      check();
+    }
+
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) onReturn(); });
+    window.addEventListener('online', check);
+    timer = setInterval(check, CHECK_EVERY);
+  }
+
   function initServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', function () {
@@ -138,6 +216,7 @@
   i18n.onChange(initGreeting);
   initOffline();
   initHealth();
+  initUpdate();
   initServiceWorker();
 
   // Refresh the greeting and health when the installed app comes back to the foreground.

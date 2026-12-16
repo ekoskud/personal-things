@@ -69,6 +69,23 @@ be invisible to the apps:
 Caddy sends `Cache-Control: no-cache` for the shell files and the worker itself so updates roll out on the
 next visit.
 
+## Update prompt
+
+An installed PWA resumes the page it still has in memory, so a release would go unnoticed. Each front end therefore
+knows its own build id and offers a reload (never forces one) when the live id differs:
+
+- The id is 10 hex characters of the hash of `index.html`, whose asset URLs carry content hashes, so it changes
+  exactly when the front end does; a server-only change prompts nobody. The page reads its own id from
+  `<meta name="suite-build">`.
+- The live id is `{"build":"..."}`, public and `no-store`: `api/version` in the apps, `/version.json` in the hub.
+  The hub's id and meta tag are written in the Dockerfile's `stamp` stage; the service worker never handles
+  `/version.json`. Served unstamped, the hub does not check.
+- Pages check when they become visible, when the connection returns and every 15 minutes, at most once per
+  30 seconds. Errors are ignored. "Not now" hides the banner for at least 30 minutes.
+
+The banner looks and behaves the same in all four front ends (selectors: `#update-banner`, `data-update`), also on
+the lock screens. Covered by `e2e/tests/update.spec.ts`.
+
 ## Cookie and session isolation
 
 Each app keeps its own PIN and sessions; signing in to one never signs in to another (covered by

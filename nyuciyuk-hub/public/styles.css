@@ -191,6 +191,40 @@ a { color: inherit; }
 /* Footer */
 .foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--ds-line); color: var(--ds-faint); }
 
+/* New version banner (keep in sync with the apps; the hub has no bottom navigation or dialogs) */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid transparent; font: inherit; font-size: 13.5px; font-weight: 560; letter-spacing: -0.01em; line-height: 1;
+  white-space: nowrap; cursor: pointer; transition: transform 0.12s var(--ds-ease), filter 0.15s var(--ds-ease);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--ds-ink); border-color: var(--ds-ink); color: var(--on-primary); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.22); }
+@keyframes ds-update { from { opacity: 0; transform: translateY(10px); } }
+.update-banner {
+  position: fixed; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 35; display: flex; align-items: center; gap: 4px; max-width: 420px;
+  padding: 8px 8px 8px 18px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-radius-lg); background: var(--ds-surface);
+  color: var(--ds-ink); box-shadow: var(--ds-shadow-lg); font-size: 13.5px; font-weight: 520; line-height: 1.35;
+  animation: ds-update 0.25s var(--ds-ease);
+}
+.update-banner > span { flex: 1; min-width: 0; margin-right: 12px; }
+.update-banner .btn { flex: none; }
+.update-later {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ds-muted); cursor: pointer;
+}
+.update-later:hover { background: var(--ds-surface-3); color: var(--ds-ink); }
+.update-later .ic { width: 18px; height: 18px; }
+@media (max-width: 899px) {
+  .update-banner {
+    left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin-left: auto; padding-left: 16px;
+  }
+  .update-banner .btn { min-height: 44px; }
+  .update-later { width: 44px; height: 44px; }
+}
+
 /* Tablet: two columns, last card spans */
 @media (max-width: 980px) {
   .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }

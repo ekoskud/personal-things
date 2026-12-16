@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-16
+
+### Added
+- Hub and all apps: a "New version available" bar with an Update button. An installed app resumes the page it still has
+  in memory, so it could keep running old code after a release; it now compares its build with the live one whenever it
+  is reopened (and every 15 minutes). It never reloads by itself. Pages that are still open from 1.7.0 or older need one
+  last restart before they get this.
+- `GET api/version` in each app and `/version.json` in the hub. No database changes.
+
 ## [1.7.0] - 2026-12-16
 
 ### Added

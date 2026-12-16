@@ -4,13 +4,13 @@
  * It only ever handles the hub's own static assets. Requests under the app prefixes
  * (/balance/, /kartu/, /garasi/) and any /api/ path are never intercepted: no respondWith,
  * so the browser talks to the network exactly as if there were no service worker.
- * Those apps use auth cookies and must never be cached here.
+ * Those apps use auth cookies and must never be cached here. /version.json (the live build id) is left alone too.
  *
  * Bump VERSION whenever a precached file changes.
  */
 'use strict';
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL_CACHE = `hub-shell-${VERSION}`;
 const ASSET_CACHE = `hub-assets-${VERSION}`;
 const KEEP = [SHELL_CACHE, ASSET_CACHE];
@@ -94,7 +94,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (isPassthrough(url.pathname)) return; // never touch the apps or any API
-  if (url.pathname === '/sw.js') return;
+  if (url.pathname === '/sw.js' || url.pathname === '/version.json') return;
 
   if (request.mode === 'navigate') {
     // Hub pages: "/" (and "/index.html") are cached under "/". Other hub paths are not

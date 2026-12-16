@@ -53,6 +53,9 @@ http:// {
 		@nocache path / /index.html /sw.js /manifest.webmanifest /styles.css /app.js /theme.js /i18n.js
 		header @nocache Cache-Control "no-cache"
 
+		# The live build id (written by the Dockerfile), compared by open pages to offer an update.
+		header /version.json Cache-Control "no-store"
+
 		# Fonts and icons change rarely; the service worker also caches them.
 		@static path /fonts/* /icons/* /favicon.svg /favicon.ico
 		header @static Cache-Control "public, max-age=604800"

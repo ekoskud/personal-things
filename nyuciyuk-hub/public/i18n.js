@@ -48,6 +48,9 @@
       'app.garasi.label': '03 · Vehicles',
       'app.garasi.desc': 'Manage your vehicles, services and garage expenses from one place.',
       'foot.suite': 'Ledger Suite',
+      'update.text': 'A new version is available.',
+      'update.reload': 'Update',
+      'update.later': 'Not now',
     },
     id: {
       'lang.label': 'Bahasa',
@@ -76,6 +79,9 @@
       'app.garasi.label': '03 · Kendaraan',
       'app.garasi.desc': 'Kelola kendaraan, servis, dan pengeluaran garasi dari satu tempat.',
       'foot.suite': 'Ledger Suite',
+      'update.text': 'Versi baru sudah tersedia.',
+      'update.reload': 'Perbarui',
+      'update.later': 'Nanti saja',
     },
   };
   var LOCALES = { en: 'en-US', id: 'id-ID' };

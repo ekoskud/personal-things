@@ -49,7 +49,7 @@ export default defineConfig({
     { name: 'hub-mobile', testMatch: ['hub.spec.ts'], use: mobile },
     // Each app spec starts from an empty database: the first visit creates the PIN.
     { name: 'apps', testMatch: ['balance.spec.ts', 'kartu.spec.ts', 'garasi.spec.ts'], use: desktop },
-    { name: 'cross-app', testMatch: ['cross-app.spec.ts', 'suite-lang.spec.ts', 'suite-theme.spec.ts', 'suite-hide.spec.ts', 'shared-limit.spec.ts', 'installments.spec.ts', 'settings.spec.ts', 'backup.spec.ts'], use: desktop, dependencies: ['apps'] },
+    { name: 'cross-app', testMatch: ['cross-app.spec.ts', 'suite-lang.spec.ts', 'suite-theme.spec.ts', 'suite-hide.spec.ts', 'shared-limit.spec.ts', 'installments.spec.ts', 'settings.spec.ts', 'backup.spec.ts', 'update.spec.ts'], use: desktop, dependencies: ['apps'] },
     { name: 'visual-desktop', testMatch: ['visual.spec.ts'], use: desktop, dependencies: ['cross-app'] },
     { name: 'visual-mobile', testMatch: ['visual.spec.ts'], use: mobile, dependencies: ['visual-desktop'] },
   ],
