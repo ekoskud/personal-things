@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-21
+
+### Added
+- Balance: a Select button on Bank balances, Assets and Debts. Tap a few entries (e.g. ShopeePay + OVO + GoPay) to see
+  their total in the base currency, other currencies converted at the saved rates; entries without a rate are named and
+  left out. On screen only, nothing is saved. No database changes.
+
 ## [1.8.0] - 2026-12-16
 
 ### Added
