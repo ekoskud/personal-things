@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // The suite runs inside the compose network and talks to Caddy as http://hub:8080 (see compose.e2e.yml).
@@ -17,7 +19,7 @@ const mobile = {
   userAgent: devices['Pixel 7'].userAgent,
 };
 
-export default defineConfig({
+const config = defineConfig({
   testDir: './tests',
   outputDir: './output/test-results',
   // App state (PINs, sessions, data) is shared through the stack, so everything runs in one worker, in order.
@@ -30,6 +32,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: './output/report', open: 'never' }],
+    ['json', { outputFile: './output/results.json' }],
   ],
   use: {
     baseURL: BASE_URL,
@@ -54,3 +57,23 @@ export default defineConfig({
     { name: 'visual-mobile', testMatch: ['visual.spec.ts'], use: mobile, dependencies: ['visual-desktop'] },
   ],
 });
+
+// One shard of a split run (see run-split.sh): only the tests shards.json lists for it, each entry being the start
+// of "<project> <file> <title>". They need the PINs and data `apps` creates but nothing from each other, so
+// `apps` runs first in every shard that needs it, always whole (grep does not apply to dependencies).
+const shard = process.env.E2E_SHARD;
+if (shard) {
+  const tests: string[] = JSON.parse(readFileSync(path.join(__dirname, 'shards.json'), 'utf8'))[shard].tests;
+  const grepFor = (project: string) => tests
+    .filter((t) => t.split(' ')[0] === project)
+    .map((t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`));
+  const all = config.projects!;
+  const own = all.filter((p) => grepFor(p.name!).length > 0);
+  const apps = own.some((p) => p.dependencies) ? all.filter((p) => p.name === 'apps') : [];
+  config.projects = [
+    ...apps,
+    ...own.map((p) => ({ ...p, grep: grepFor(p.name!), dependencies: p.dependencies && ['apps'] })),
+  ];
+}
+
+export default config;

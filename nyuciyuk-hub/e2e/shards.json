@@ -1,0 +1,8 @@
+{
+  "a1": { "host": "A", "tests": ["hub-desktop", "cross-app update.spec.ts"] },
+  "a2": { "host": "A", "tests": ["cross-app settings.spec.ts", "visual-mobile visual.spec.ts Balance Sheet"] },
+  "a3": { "host": "A", "tests": ["cross-app cross-app.spec.ts", "visual-mobile visual.spec.ts Kartu Kredit Tracker", "visual-mobile visual.spec.ts Garasi"] },
+  "b1": { "host": "B", "tests": ["cross-app suite-theme.spec.ts", "cross-app installments.spec.ts", "cross-app backup.spec.ts", "cross-app shared-limit.spec.ts"] },
+  "b2": { "host": "B", "tests": ["visual-desktop visual.spec.ts Balance Sheet", "visual-desktop visual.spec.ts Kartu Kredit Tracker", "visual-desktop visual.spec.ts Garasi"] },
+  "b3": { "host": "B", "tests": ["hub-mobile", "cross-app suite-lang.spec.ts", "cross-app suite-hide.spec.ts", "visual-desktop visual.spec.ts hub", "visual-mobile visual.spec.ts hub"] }
+}

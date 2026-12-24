@@ -34,7 +34,7 @@ missing() {
 }
 
 # Scripts
-scripts=(bin/lib/common.sh e2e/run.sh)
+scripts=(bin/lib/common.sh e2e/run.sh e2e/run-split.sh e2e/run-attached.sh e2e/run-shards.sh)
 for f in bin/*; do [[ -f $f ]] && scripts+=("$f"); done
 if command -v shellcheck >/dev/null 2>&1; then
   check "shellcheck (${#scripts[@]} files)" shellcheck -x -P SCRIPTDIR -P "$HUB_DIR" "${scripts[@]}"
@@ -70,7 +70,7 @@ fi
 if command -v node >/dev/null 2>&1; then
   check "manifest.webmanifest is valid JSON" \
     node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' public/manifest.webmanifest
-  for f in public/*.js; do check "node --check $f" node --check "$f"; done
+  for f in public/*.js e2e/check-split.mjs; do check "node --check $f" node --check "$f"; done
 elif command -v python3 >/dev/null 2>&1; then
   check "manifest.webmanifest is valid JSON" python3 -m json.tool public/manifest.webmanifest
   missing node "JavaScript syntax checks"

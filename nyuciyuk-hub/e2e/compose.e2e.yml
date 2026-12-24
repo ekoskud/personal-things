@@ -57,6 +57,8 @@ services:
       BASE_URL: http://hub:8080
       HOME: /tmp
       CI: "1"
+      # Set by run-shards.sh only; empty means the whole suite.
+      E2E_SHARD: ${E2E_SHARD:-}
     volumes:
       - ./e2e:/e2e
     command: ["sh", "-c", "npm ci --no-audit --no-fund && npx playwright test"]

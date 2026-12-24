@@ -117,7 +117,37 @@ BALANCE_DIR=~/src/balance-sheet e2e/run.sh   # test a local app checkout
 It builds images tagged `…-e2e`, starts compose project `e2e-nyuciyuk-hub` with fresh volumes (Caddy on
 `127.0.0.1:18090`), runs the tests in `mcr.microsoft.com/playwright` (tag derived from
 `e2e/package.json`), and removes containers, volumes and those images afterwards. Results go to
-`e2e/output/` (gitignored): `report/index.html`, `screenshots/`, and `stack.log` on failure.
+`e2e/output/` (gitignored): `report/index.html`, `results.json`, `screenshots/`, and `stack.log` on failure.
+
+### Parallel shards on one or two machines (optional)
+
+`e2e/run-split.sh` runs the suite from a developer machine as parallel shards on a remote Docker host, or on two:
+
+```sh
+bin/fetch-apps
+E2E_HOST_A=first-host e2e/run-split.sh                          # all shards on one ssh host
+E2E_HOST_A=first-host E2E_HOST_B=second-host e2e/run-split.sh   # split over two
+```
+
+On an 8-core host, all six shards take about 90-110 s, against 110-120 s for `e2e/run.sh`. A second host has not made
+it faster (93-140 s), so use one only when the first is busy. Nothing else heavy should run on the hosts meanwhile.
+
+`e2e/shards.json` is the only place that says which tests a shard runs and on which host (with one host, it runs them all). An entry is the start of
+`<project> <file> <title>`. Every shard is a stack of its own (databases, port, Playwright container) with one
+worker. It runs `apps` first, because that creates the PINs and data the other tests need; no other test depends on
+another spec file, so entries can move freely between shards. New spec files must be added to the table, or the
+run fails.
+
+It needs key-based ssh, `rsync` and Node here, and Docker + Compose, `rsync` and `git` on the hosts. This directory,
+including `apps/` but no `.env` files, is copied to `~/e2e/nyuciyuk-hub-split` on each host (`E2E_SPLIT_DIR`, relative
+to the remote home); anything else in that directory is deleted. Images are built once per host, and the shards use
+ports from 18100 up (`E2E_PORT`). The app containers of a shard may use up to 896 MB together; allow about 1 GB
+more for its browser. Do one split run at a time.
+
+The run passes only if every shard passes and together they ran every test that `playwright test --list` reports for
+the whole suite, with nothing skipped and only `apps` repeated. A failing shard does not stop the others. The summary
+shows each shard's test duration, to keep the table balanced. Results: `e2e/output/split/<shard>/` and
+`e2e/output/split/host-<A|B>.log`. Ctrl-C stops all shards and removes their stacks.
 
 CI (`.github/workflows/nyuciyuk-hub.yml` at the repository root) runs `bin/lint` and the suite on every
 push/PR touching `nyuciyuk-hub/`, and on demand with other app refs (Actions → nyuciyuk-hub → Run
