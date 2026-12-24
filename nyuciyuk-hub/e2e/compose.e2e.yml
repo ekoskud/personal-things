@@ -14,8 +14,14 @@ x-fast-health: &fast-health
   retries: 20
   start_period: 5s
 
+# Production CPU limits by default. run-shards.sh sets E2E_CPUS=0 (no limit), so parallel shards can use the
+# whole host.
 services:
   caddy:
+    deploy:
+      resources:
+        limits:
+          cpus: "${E2E_CPUS:-0.5}"
     ports:
       - "127.0.0.1:${HUB_PORT:-18090}:8080"
     networks:
@@ -26,6 +32,10 @@ services:
       <<: *fast-health
 
   balance:
+    deploy:
+      resources:
+        limits:
+          cpus: "${E2E_CPUS:-1.0}"
     environment:
       COOKIE_SECURE: "false"
       ALLOWED_HOSTS: hub,caddy,localhost
@@ -33,6 +43,10 @@ services:
       <<: *fast-health
 
   kartu:
+    deploy:
+      resources:
+        limits:
+          cpus: "${E2E_CPUS:-1.0}"
     environment:
       COOKIE_SECURE: "0"
       ALLOWED_HOSTS: hub,caddy,localhost
@@ -40,6 +54,10 @@ services:
       <<: *fast-health
 
   garasi:
+    deploy:
+      resources:
+        limits:
+          cpus: "${E2E_CPUS:-1.0}"
     healthcheck:
       <<: *fast-health
 

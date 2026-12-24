@@ -25,6 +25,7 @@ E2E_UID=$(id -u)
 E2E_GID=$(id -g)
 export PLAYWRIGHT_VERSION E2E_UID E2E_GID
 FIRST_PORT=${E2E_PORT:-18100}
+export E2E_CPUS=${E2E_CPUS:-0} # 0: no CPU limit on the app containers
 
 use_project() { # <name>: the compose project dc works on
   PROJECT=e2e-nyuciyuk-hub-split-$1
