@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-24
+
+### Added
+- Kartu: selected transactions are added up, like Select in Balance. The selection bar shows the total (purchases and
+  fees minus payments and refunds) and, for a mixed selection, both parts. On screen only, nothing is saved. No database
+  changes.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added
